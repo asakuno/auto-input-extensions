@@ -397,7 +397,7 @@ Week 13: リリース準備
 
 **見積もり: 2日** | **前提: 4.x, 5.x, 6.x, 7.x完了** | **ブロッカー: 12.1**
 
-- [ ] 9.1 WASM初期化とエクスポート関数を実装
+- [x] 9.1 WASM初期化とエクスポート関数を実装
   - wasm-bindgenによるinit()関数を実装
   - #[wasm_bindgen]属性で必要な関数をエクスポート
   - 多言語設定set_locale(locale)、取得get_locale()関数をエクスポート
@@ -405,32 +405,32 @@ Week 13: リリース準備
   - **テスト**: WASM読み込みと初期化のテスト
   - _Requirements: 11.1, 11.2_
 
-- [ ] 9.2 データセット操作のエクスポート関数を実装
+- [x] 9.2 データセット操作のエクスポート関数を実装
   - validate_dataset(dataset_json)関数をエクスポート（ValidationResult返却）
   - create_dataset_from_template(template_id, name)関数をエクスポート
   - duplicate_dataset(dataset_id)関数をエクスポート
   - **テスト**: 各関数のJS呼び出しテスト
   - _Requirements: 1.4, 1.6, 10.2, 10.3_
 
-- [ ] 9.3 マッピング操作のエクスポート関数を実装
+- [x] 9.3 マッピング操作のエクスポート関数を実装
   - get_mapping_suggestions(detected_fields_json, dataset_id)関数をエクスポート
   - SuggestedMapping配列をJSON形式で返却
   - **テスト**: マッピング候補提案のテスト
   - _Requirements: 3.7_
 
-- [ ] 9.4 フィルタリング・ソート機能を実装
+- [x] 9.4 フィルタリング・ソート機能を実装
   - filter_datasets(datasets_json, query, tags)関数を実装（名前検索、タグフィルタ）
   - sort_datasets(datasets_json, sort_by, ascending)関数を実装（名前順、更新日時順、作成日時順）
   - **テスト**: 各フィルタ・ソート条件のテスト
   - _Requirements: 1.9, 1.10_
 
-- [ ] 9.5 インポート・エクスポート関数をエクスポート
+- [x] 9.5 インポート・エクスポート関数をエクスポート
   - export_datasets(dataset_ids, format, options_json)関数をエクスポート
   - parse_import_file(content, format)関数をエクスポート
   - **テスト**: JSON/CSVのエクスポート・パーステスト
   - _Requirements: 6.1, 6.2_
 
-- [ ] 9.6 オンボーディングステップ取得関数を実装
+- [x] 9.6 オンボーディングステップ取得関数を実装
   - get_onboarding_steps()関数をエクスポート（OnboardingStep配列をJSON返却）
   - 各ステップのタイトル、説明、画像パスを含む
   - **テスト**: オンボーディングステップ取得テスト
