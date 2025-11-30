@@ -98,6 +98,40 @@ main {
   color: #666;
 }
 
+/* Search and filter */
+.search-filter {
+  display: flex;
+  gap: 8px;
+  margin-bottom: 8px;
+}
+
+.search-input {
+  flex: 1;
+  padding: 6px 10px;
+  border: 1px solid #e0e0e0;
+  border-radius: 4px;
+  font-size: 13px;
+}
+
+.search-input:focus {
+  outline: none;
+  border-color: #4a90d9;
+}
+
+.sort-select {
+  padding: 6px 8px;
+  border: 1px solid #e0e0e0;
+  border-radius: 4px;
+  font-size: 12px;
+  background-color: #fff;
+  cursor: pointer;
+}
+
+.sort-select:focus {
+  outline: none;
+  border-color: #4a90d9;
+}
+
 /* Dataset list */
 .dataset-list {
   max-height: 200px;
@@ -300,4 +334,635 @@ main {
 /* Utility classes */
 .hidden {
   display: none !important;
+}
+
+/* Dataset item header */
+.dataset-item-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+
+.dataset-item-actions {
+  display: flex;
+  gap: 4px;
+  opacity: 0;
+  transition: opacity 0.2s;
+}
+
+.dataset-item:hover .dataset-item-actions {
+  opacity: 1;
+}
+
+.icon-btn-small {
+  background: transparent;
+  border: none;
+  cursor: pointer;
+  padding: 2px 4px;
+  border-radius: 4px;
+  font-size: 12px;
+  line-height: 1;
+}
+
+.icon-btn-small:hover {
+  background-color: rgba(0, 0, 0, 0.1);
+}
+
+/* Modal styles */
+.modal {
+  position: fixed;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 100%;
+  z-index: 1000;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.modal-backdrop {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 100%;
+  background-color: rgba(0, 0, 0, 0.5);
+}
+
+.modal-content {
+  position: relative;
+  background-color: #fff;
+  border-radius: 8px;
+  width: 90%;
+  max-width: 500px;
+  max-height: 90%;
+  display: flex;
+  flex-direction: column;
+  box-shadow: 0 4px 20px rgba(0, 0, 0, 0.2);
+}
+
+.modal-small {
+  max-width: 320px;
+}
+
+.modal-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 16px;
+  border-bottom: 1px solid #e0e0e0;
+}
+
+.modal-header h3 {
+  margin: 0;
+  font-size: 16px;
+  font-weight: 600;
+}
+
+.modal-close {
+  background: none;
+  border: none;
+  font-size: 24px;
+  cursor: pointer;
+  color: #666;
+  line-height: 1;
+  padding: 0;
+}
+
+.modal-close:hover {
+  color: #333;
+}
+
+.modal-body {
+  padding: 16px;
+  overflow-y: auto;
+  flex: 1;
+}
+
+.modal-footer {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+  padding: 16px;
+  border-top: 1px solid #e0e0e0;
+}
+
+/* Form styles */
+.form-group {
+  margin-bottom: 16px;
+}
+
+.form-group label {
+  display: block;
+  margin-bottom: 4px;
+  font-weight: 500;
+  font-size: 13px;
+}
+
+.form-group input,
+.form-group textarea,
+.form-group select {
+  width: 100%;
+  padding: 8px;
+  border: 1px solid #e0e0e0;
+  border-radius: 4px;
+  font-size: 14px;
+}
+
+.form-group input:focus,
+.form-group textarea:focus,
+.form-group select:focus {
+  outline: none;
+  border-color: #4a90d9;
+}
+
+.required {
+  color: #c62828;
+}
+
+.error-message {
+  color: #c62828;
+  font-size: 12px;
+  margin-top: 4px;
+  display: block;
+}
+
+/* Fields container in modal */
+.fields-container {
+  border: 1px solid #e0e0e0;
+  border-radius: 4px;
+  max-height: 200px;
+  overflow-y: auto;
+}
+
+.field-item {
+  padding: 10px;
+  border-bottom: 1px solid #e0e0e0;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.field-item:last-child {
+  border-bottom: none;
+}
+
+.field-item-row {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+}
+
+.field-item-row input,
+.field-item-row select {
+  flex: 1;
+  padding: 6px 8px;
+  border: 1px solid #e0e0e0;
+  border-radius: 4px;
+  font-size: 13px;
+}
+
+.field-delete-btn {
+  background: none;
+  border: none;
+  cursor: pointer;
+  color: #c62828;
+  font-size: 16px;
+  padding: 4px;
+}
+
+.field-empty {
+  padding: 16px;
+  text-align: center;
+  color: #888;
+}
+
+/* Button variants */
+.btn-danger {
+  background-color: #c62828;
+  color: #fff;
+}
+
+.btn-danger:hover:not(:disabled) {
+  background-color: #b71c1c;
+}
+
+/* Mapping modal styles (Task 13.3) */
+.modal-large {
+  max-width: 600px;
+  max-height: 80%;
+}
+
+.mapping-info {
+  margin-bottom: 16px;
+  padding: 12px;
+  background-color: #f5f5f5;
+  border-radius: 4px;
+}
+
+.mapping-info-row {
+  display: flex;
+  gap: 8px;
+  margin-bottom: 4px;
+}
+
+.mapping-info-row:last-child {
+  margin-bottom: 0;
+}
+
+.mapping-info-row .label {
+  color: #666;
+  font-weight: 500;
+}
+
+.mapping-url-pattern {
+  margin-bottom: 16px;
+}
+
+.mapping-url-pattern label {
+  display: block;
+  margin-bottom: 4px;
+  font-weight: 500;
+  font-size: 13px;
+}
+
+.mapping-url-pattern input {
+  width: 100%;
+  padding: 8px;
+  border: 1px solid #e0e0e0;
+  border-radius: 4px;
+  font-size: 14px;
+}
+
+.mapping-url-pattern input:focus {
+  outline: none;
+  border-color: #4a90d9;
+}
+
+.help-text {
+  font-size: 12px;
+  color: #888;
+  margin-top: 4px;
+}
+
+.mapping-table-container {
+  max-height: 250px;
+  overflow-y: auto;
+  border: 1px solid #e0e0e0;
+  border-radius: 4px;
+  margin-bottom: 12px;
+}
+
+.mapping-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 13px;
+}
+
+.mapping-table th,
+.mapping-table td {
+  padding: 10px 12px;
+  text-align: left;
+  border-bottom: 1px solid #e0e0e0;
+}
+
+.mapping-table th {
+  background-color: #f5f5f5;
+  font-weight: 600;
+  position: sticky;
+  top: 0;
+  z-index: 1;
+}
+
+.mapping-table th:nth-child(2) {
+  width: 40px;
+  text-align: center;
+}
+
+.mapping-table td:nth-child(2) {
+  text-align: center;
+  color: #888;
+}
+
+.mapping-table tr:last-child td {
+  border-bottom: none;
+}
+
+.mapping-table tr:hover {
+  background-color: #f9f9f9;
+}
+
+.mapping-table select {
+  width: 100%;
+  padding: 6px 8px;
+  border: 1px solid #e0e0e0;
+  border-radius: 4px;
+  font-size: 13px;
+  background-color: #fff;
+}
+
+.mapping-table select:focus {
+  outline: none;
+  border-color: #4a90d9;
+}
+
+.mapping-table .field-info {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.mapping-table .field-name {
+  font-weight: 500;
+}
+
+.mapping-table .field-meta {
+  font-size: 11px;
+  color: #888;
+}
+
+.mapping-actions {
+  display: flex;
+  gap: 8px;
+}
+
+/* Settings modal styles (Task 13.5) */
+.settings-section {
+  margin-bottom: 20px;
+  padding-bottom: 16px;
+  border-bottom: 1px solid #e0e0e0;
+}
+
+.settings-section:last-child {
+  margin-bottom: 0;
+  padding-bottom: 0;
+  border-bottom: none;
+}
+
+.settings-section h4 {
+  margin: 0 0 12px 0;
+  font-size: 14px;
+  font-weight: 600;
+  color: #333;
+}
+
+.checkbox-setting label {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  cursor: pointer;
+}
+
+.checkbox-setting input[type="checkbox"] {
+  width: 16px;
+  height: 16px;
+  cursor: pointer;
+}
+
+/* Templates list (Task 13.6) */
+.templates-list {
+  max-height: 300px;
+  overflow-y: auto;
+}
+
+.template-item {
+  padding: 12px;
+  border: 1px solid #e0e0e0;
+  border-radius: 4px;
+  margin-bottom: 8px;
+  cursor: pointer;
+  transition: background-color 0.2s, border-color 0.2s;
+}
+
+.template-item:hover {
+  background-color: #f5f5f5;
+  border-color: #4a90d9;
+}
+
+.template-item:last-child {
+  margin-bottom: 0;
+}
+
+.template-item-name {
+  font-weight: 600;
+  margin-bottom: 4px;
+}
+
+.template-item-desc {
+  font-size: 13px;
+  color: #666;
+}
+
+/* History list (Task 13.7) */
+.history-list {
+  max-height: 350px;
+  overflow-y: auto;
+}
+
+.history-item {
+  padding: 12px;
+  border-bottom: 1px solid #e0e0e0;
+}
+
+.history-item:last-child {
+  border-bottom: none;
+}
+
+.history-item-header {
+  display: flex;
+  justify-content: space-between;
+  margin-bottom: 4px;
+}
+
+.history-item-url {
+  font-weight: 500;
+  font-size: 13px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  max-width: 300px;
+}
+
+.history-item-time {
+  font-size: 12px;
+  color: #888;
+}
+
+.history-item-details {
+  font-size: 13px;
+  color: #666;
+}
+
+.history-empty {
+  text-align: center;
+  padding: 40px 20px;
+  color: #888;
+}
+
+/* Import/Export (Task 13.10) */
+.ie-section {
+  margin-bottom: 24px;
+  padding-bottom: 20px;
+  border-bottom: 1px solid #e0e0e0;
+}
+
+.ie-section:last-child {
+  margin-bottom: 0;
+  padding-bottom: 0;
+  border-bottom: none;
+}
+
+.ie-section h4 {
+  margin: 0 0 12px 0;
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.ie-options {
+  display: flex;
+  gap: 16px;
+  margin-bottom: 12px;
+}
+
+.ie-options label {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  cursor: pointer;
+}
+
+.ie-dropzone {
+  border: 2px dashed #e0e0e0;
+  border-radius: 8px;
+  padding: 24px;
+  text-align: center;
+  transition: border-color 0.2s, background-color 0.2s;
+}
+
+.ie-dropzone:hover,
+.ie-dropzone.dragover {
+  border-color: #4a90d9;
+  background-color: #f5f9ff;
+}
+
+.ie-dropzone p {
+  margin: 0 0 12px 0;
+  color: #888;
+}
+
+.import-preview {
+  margin-top: 12px;
+  padding: 12px;
+  background-color: #f5f5f5;
+  border-radius: 4px;
+}
+
+.import-preview p {
+  margin: 0 0 12px 0;
+}
+
+/* Onboarding (Task 13.8) */
+.onboarding-step {
+  text-align: center;
+  padding: 20px 0;
+}
+
+.onboarding-step h4 {
+  margin: 0 0 12px 0;
+  font-size: 18px;
+}
+
+.onboarding-step p {
+  color: #666;
+  line-height: 1.6;
+}
+
+.onboarding-step .icon-large {
+  font-size: 48px;
+  margin-bottom: 16px;
+}
+
+.onboarding-indicators {
+  display: flex;
+  justify-content: center;
+  gap: 8px;
+  margin-top: 16px;
+}
+
+.onboarding-indicator {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background-color: #e0e0e0;
+}
+
+.onboarding-indicator.active {
+  background-color: #4a90d9;
+}
+
+/* Accessibility (Task 13.11) */
+.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
+}
+
+/* Focus styles */
+.btn:focus,
+.icon-btn:focus,
+.icon-btn-small:focus,
+input:focus,
+select:focus,
+textarea:focus,
+.dataset-item:focus {
+  outline: 2px solid #4a90d9;
+  outline-offset: 2px;
+}
+
+/* High contrast mode support */
+@media (prefers-contrast: high) {
+  .btn-primary {
+    border: 2px solid #000;
+  }
+
+  .btn-secondary {
+    border: 2px solid #333;
+  }
+
+  .dataset-item.selected {
+    border: 2px solid #000;
+  }
+}
+
+/* Reduced motion support */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}
+
+/* Skip link for keyboard navigation */
+.skip-link {
+  position: absolute;
+  top: -40px;
+  left: 0;
+  padding: 8px;
+  background-color: #4a90d9;
+  color: #fff;
+  z-index: 1001;
+}
+
+.skip-link:focus {
+  top: 0;
 }

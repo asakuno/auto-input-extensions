@@ -7,17 +7,27 @@
   <link rel="stylesheet" href="popup.css">
 </head>
 <body>
-  <div id="app">
-    <header class="header">
+  <a href="#main-content" class="skip-link visually-hidden">メインコンテンツへスキップ</a>
+  <div id="app" role="application" aria-label="QA Form Filler">
+    <header class="header" role="banner">
       <h1 class="title">QA Form Filler</h1>
       <div class="header-actions">
-        <button id="settings-btn" class="icon-btn" title="設定">
-          <span class="icon">⚙️</span>
+        <button id="history-btn" class="icon-btn" title="履歴" aria-label="入力履歴を表示">
+          <span class="icon" aria-hidden="true">📋</span>
+        </button>
+        <button id="templates-btn" class="icon-btn" title="テンプレート" aria-label="テンプレートを表示">
+          <span class="icon" aria-hidden="true">📄</span>
+        </button>
+        <button id="import-export-btn" class="icon-btn" title="インポート/エクスポート" aria-label="インポートとエクスポート">
+          <span class="icon" aria-hidden="true">📦</span>
+        </button>
+        <button id="settings-btn" class="icon-btn" title="設定" aria-label="設定を開く">
+          <span class="icon" aria-hidden="true">⚙️</span>
         </button>
       </div>
     </header>
 
-    <main id="main-content">
+    <main id="main-content" role="main" aria-label="メインコンテンツ">
       <!-- Loading state -->
       <div id="loading" class="loading">
         <div class="spinner"></div>
@@ -50,6 +60,22 @@
             <h2>データセット</h2>
             <button id="new-dataset-btn" class="btn btn-small btn-primary">新規作成</button>
           </div>
+
+          <!-- Search and filter -->
+          <div class="search-filter">
+            <input type="text" id="dataset-search" class="search-input" placeholder="データセットを検索...">
+            <div class="sort-controls">
+              <select id="dataset-sort" class="sort-select">
+                <option value="updated_at_desc">更新日時 (新しい順)</option>
+                <option value="updated_at_asc">更新日時 (古い順)</option>
+                <option value="name_asc">名前 (A-Z)</option>
+                <option value="name_desc">名前 (Z-A)</option>
+                <option value="created_at_desc">作成日時 (新しい順)</option>
+                <option value="created_at_asc">作成日時 (古い順)</option>
+              </select>
+            </div>
+          </div>
+
           <div class="dataset-list" id="dataset-list">
             <!-- Datasets will be rendered here -->
           </div>
@@ -83,6 +109,334 @@
     <footer class="footer">
       <span class="version" id="version">v1.0.0</span>
     </footer>
+  </div>
+
+  <!-- Dataset Edit Modal -->
+  <div id="dataset-modal" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="dataset-modal-title">
+    <div class="modal-backdrop"></div>
+    <div class="modal-content">
+      <div class="modal-header">
+        <h3 id="dataset-modal-title">新規データセット</h3>
+        <button class="modal-close" id="dataset-modal-close">&times;</button>
+      </div>
+      <form id="dataset-form" class="modal-body">
+        <input type="hidden" id="dataset-id">
+
+        <div class="form-group">
+          <label for="dataset-name">データセット名 <span class="required">*</span></label>
+          <input type="text" id="dataset-name" required maxlength="100" placeholder="例: ユーザー登録テスト">
+          <span class="error-message" id="dataset-name-error"></span>
+        </div>
+
+        <div class="form-group">
+          <label for="dataset-description">説明</label>
+          <textarea id="dataset-description" rows="2" placeholder="このデータセットの説明..."></textarea>
+        </div>
+
+        <div class="form-group">
+          <label for="dataset-tags">タグ（カンマ区切り）</label>
+          <input type="text" id="dataset-tags" placeholder="例: 登録, テスト">
+        </div>
+
+        <div class="form-group">
+          <div class="section-header">
+            <label>フィールド</label>
+            <button type="button" id="add-field-btn" class="btn btn-small btn-primary">フィールド追加</button>
+          </div>
+          <div id="fields-container" class="fields-container">
+            <!-- Fields will be rendered here -->
+          </div>
+        </div>
+      </form>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-secondary" id="dataset-modal-cancel">キャンセル</button>
+        <button type="button" class="btn btn-primary" id="dataset-modal-save">保存</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Confirm Dialog -->
+  <div id="confirm-dialog" class="modal hidden">
+    <div class="modal-backdrop"></div>
+    <div class="modal-content modal-small">
+      <div class="modal-header">
+        <h3 id="confirm-dialog-title">確認</h3>
+      </div>
+      <div class="modal-body">
+        <p id="confirm-dialog-message"></p>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-secondary" id="confirm-dialog-cancel">キャンセル</button>
+        <button type="button" class="btn btn-danger" id="confirm-dialog-ok">OK</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Mapping Modal (Task 13.3) -->
+  <div id="mapping-modal" class="modal hidden">
+    <div class="modal-backdrop"></div>
+    <div class="modal-content modal-large">
+      <div class="modal-header">
+        <h3>フィールドマッピング</h3>
+        <button class="modal-close" id="mapping-modal-close">&times;</button>
+      </div>
+      <div class="modal-body">
+        <div class="mapping-info">
+          <div class="mapping-info-row">
+            <span class="label">データセット:</span>
+            <span id="mapping-dataset-name">-</span>
+          </div>
+          <div class="mapping-info-row">
+            <span class="label">検出フィールド:</span>
+            <span id="mapping-detected-count">0</span>件
+          </div>
+        </div>
+
+        <div class="mapping-url-pattern">
+          <label for="mapping-url">URLパターン</label>
+          <input type="text" id="mapping-url" placeholder="例: https://example.com/form*">
+          <p class="help-text">* はワイルドカードとして使用できます</p>
+        </div>
+
+        <div class="mapping-table-container">
+          <table class="mapping-table">
+            <thead>
+              <tr>
+                <th>ページフィールド</th>
+                <th></th>
+                <th>データセットフィールド</th>
+              </tr>
+            </thead>
+            <tbody id="mapping-table-body">
+              <!-- Mapping rows will be rendered here -->
+            </tbody>
+          </table>
+        </div>
+
+        <div class="mapping-actions">
+          <button type="button" class="btn btn-small btn-secondary" id="mapping-auto-suggest">
+            自動提案
+          </button>
+          <button type="button" class="btn btn-small btn-secondary" id="mapping-clear-all">
+            すべてクリア
+          </button>
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-secondary" id="mapping-modal-cancel">キャンセル</button>
+        <button type="button" class="btn btn-primary" id="mapping-modal-save">マッピングを保存</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Templates Modal (Task 13.6) -->
+  <div id="templates-modal" class="modal hidden">
+    <div class="modal-backdrop"></div>
+    <div class="modal-content">
+      <div class="modal-header">
+        <h3>テンプレート</h3>
+        <button class="modal-close" id="templates-modal-close">&times;</button>
+      </div>
+      <div class="modal-body">
+        <p class="help-text">テンプレートから新しいデータセットを作成できます。</p>
+        <div id="templates-list" class="templates-list">
+          <!-- Templates will be rendered here -->
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-secondary" id="templates-modal-close-btn">閉じる</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- History Modal (Task 13.7) -->
+  <div id="history-modal" class="modal hidden">
+    <div class="modal-backdrop"></div>
+    <div class="modal-content modal-large">
+      <div class="modal-header">
+        <h3>入力履歴</h3>
+        <button class="modal-close" id="history-modal-close">&times;</button>
+      </div>
+      <div class="modal-body">
+        <div id="history-list" class="history-list">
+          <!-- History items will be rendered here -->
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-small btn-secondary" id="history-clear-btn">履歴をクリア</button>
+        <button type="button" class="btn btn-secondary" id="history-modal-close-btn">閉じる</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Import/Export Modal (Task 13.10) -->
+  <div id="import-export-modal" class="modal hidden">
+    <div class="modal-backdrop"></div>
+    <div class="modal-content">
+      <div class="modal-header">
+        <h3>インポート/エクスポート</h3>
+        <button class="modal-close" id="import-export-modal-close">&times;</button>
+      </div>
+      <div class="modal-body">
+        <!-- Export section -->
+        <div class="ie-section">
+          <h4>エクスポート</h4>
+          <div class="ie-options">
+            <label>
+              <input type="radio" name="export-format" value="json" checked>
+              JSON形式
+            </label>
+            <label>
+              <input type="radio" name="export-format" value="csv">
+              CSV形式
+            </label>
+          </div>
+          <button type="button" class="btn btn-primary" id="export-btn">データをエクスポート</button>
+        </div>
+
+        <!-- Import section -->
+        <div class="ie-section">
+          <h4>インポート</h4>
+          <div class="ie-dropzone" id="import-dropzone">
+            <p>ファイルをドラッグ&ドロップ<br>または</p>
+            <button type="button" class="btn btn-small btn-secondary" id="import-file-btn">ファイルを選択</button>
+            <input type="file" id="import-file-input" accept=".json,.csv" style="display: none;">
+          </div>
+          <div id="import-preview" class="import-preview hidden">
+            <p id="import-preview-text"></p>
+            <button type="button" class="btn btn-primary" id="import-confirm-btn">インポート実行</button>
+          </div>
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-secondary" id="import-export-modal-close-btn">閉じる</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Onboarding Modal (Task 13.8) -->
+  <div id="onboarding-modal" class="modal hidden">
+    <div class="modal-backdrop"></div>
+    <div class="modal-content">
+      <div class="modal-header">
+        <h3>ようこそ！</h3>
+      </div>
+      <div class="modal-body">
+        <div id="onboarding-step" class="onboarding-step">
+          <!-- Onboarding content will be rendered here -->
+        </div>
+        <div class="onboarding-indicators" id="onboarding-indicators">
+          <!-- Step indicators -->
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-secondary" id="onboarding-skip">スキップ</button>
+        <button type="button" class="btn btn-primary" id="onboarding-next">次へ</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Password Modal (Task 13.9) -->
+  <div id="password-modal" class="modal hidden">
+    <div class="modal-backdrop"></div>
+    <div class="modal-content modal-small">
+      <div class="modal-header">
+        <h3 id="password-modal-title">パスワード入力</h3>
+      </div>
+      <div class="modal-body">
+        <div class="form-group">
+          <label for="password-input">マスターパスワード</label>
+          <input type="password" id="password-input" placeholder="パスワードを入力">
+          <span class="error-message" id="password-error"></span>
+        </div>
+        <div class="form-group hidden" id="password-confirm-group">
+          <label for="password-confirm">パスワード確認</label>
+          <input type="password" id="password-confirm" placeholder="パスワードを再入力">
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-secondary" id="password-cancel">キャンセル</button>
+        <button type="button" class="btn btn-primary" id="password-submit">確認</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Settings Modal (Task 13.5) -->
+  <div id="settings-modal" class="modal hidden">
+    <div class="modal-backdrop"></div>
+    <div class="modal-content">
+      <div class="modal-header">
+        <h3>設定</h3>
+        <button class="modal-close" id="settings-modal-close">&times;</button>
+      </div>
+      <div class="modal-body">
+        <!-- Language settings -->
+        <div class="settings-section">
+          <h4>表示言語</h4>
+          <div class="form-group">
+            <select id="settings-language">
+              <option value="ja">日本語</option>
+              <option value="en">English</option>
+            </select>
+          </div>
+        </div>
+
+        <!-- Delay settings -->
+        <div class="settings-section">
+          <h4>入力遅延</h4>
+          <div class="form-group">
+            <label for="settings-delay">フィールド間の遅延（ミリ秒）</label>
+            <input type="number" id="settings-delay" min="0" max="5000" step="50" value="0">
+            <p class="help-text">0 = 遅延なし。フレームワークによっては遅延が必要な場合があります。</p>
+          </div>
+        </div>
+
+        <!-- History settings -->
+        <div class="settings-section">
+          <h4>履歴</h4>
+          <div class="form-group">
+            <label for="settings-history-max">履歴保持件数</label>
+            <input type="number" id="settings-history-max" min="0" max="1000" step="10" value="100">
+          </div>
+          <button type="button" class="btn btn-small btn-secondary" id="settings-clear-history">
+            履歴をクリア
+          </button>
+        </div>
+
+        <!-- Encryption settings -->
+        <div class="settings-section">
+          <h4>セキュリティ</h4>
+          <div class="form-group checkbox-setting">
+            <label>
+              <input type="checkbox" id="settings-encryption">
+              データを暗号化して保存
+            </label>
+            <p class="help-text">有効にするとマスターパスワードでデータを保護します。</p>
+          </div>
+        </div>
+
+        <!-- Hidden fields settings -->
+        <div class="settings-section">
+          <h4>フィールド検出</h4>
+          <div class="form-group checkbox-setting">
+            <label>
+              <input type="checkbox" id="settings-show-hidden">
+              隠しフィールドも検出する
+            </label>
+          </div>
+          <div class="form-group checkbox-setting">
+            <label>
+              <input type="checkbox" id="settings-auto-detect" checked>
+              ページ読み込み時に自動検出
+            </label>
+          </div>
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-secondary" id="settings-modal-cancel">キャンセル</button>
+        <button type="button" class="btn btn-primary" id="settings-modal-save">保存</button>
+      </div>
+    </div>
   </div>
 
   <script type="module" src="popup.js"></script>

@@ -20,6 +20,11 @@
 let wasmModule = null;
 let currentLocale = 'ja';
 
+// Current datasets state
+let allDatasets = [];
+let currentSearchQuery = '';
+let currentSortOption = 'updated_at_desc';
+
 /**
  * Initialize the WASM module
  */
@@ -73,7 +78,20 @@ function renderDatasetList(datasets, selectedId = null) {
   listEl.innerHTML = datasets.map(dataset => `
     <div class="dataset-item ${dataset.id === selectedId ? 'selected' : ''}"
          data-id="${dataset.id}">
-      <div class="dataset-item-name">${escapeHtml(dataset.name)}</div>
+      <div class="dataset-item-header">
+        <div class="dataset-item-name">${escapeHtml(dataset.name)}</div>
+        <div class="dataset-item-actions">
+          <button class="icon-btn-small" data-action="edit" data-id="${dataset.id}" title="編集">
+            <span class="icon-edit">✏️</span>
+          </button>
+          <button class="icon-btn-small" data-action="duplicate" data-id="${dataset.id}" title="複製">
+            <span class="icon-copy">📋</span>
+          </button>
+          <button class="icon-btn-small" data-action="delete" data-id="${dataset.id}" title="削除">
+            <span class="icon-delete">🗑️</span>
+          </button>
+        </div>
+      </div>
       <div class="dataset-item-meta">
         ${dataset.fields?.length || 0}件のフィールド • ${formatDate(dataset.updated_at)}
       </div>
@@ -85,9 +103,23 @@ function renderDatasetList(datasets, selectedId = null) {
     </div>
   `).join('');
 
-  // Add click handlers
+  // Add click handlers for selection
   listEl.querySelectorAll('.dataset-item').forEach(item => {
-    item.addEventListener('click', () => selectDataset(item.dataset.id));
+    item.addEventListener('click', (e) => {
+      // Don't select if clicking on action buttons
+      if (e.target.closest('[data-action]')) return;
+      selectDataset(item.dataset.id);
+    });
+  });
+
+  // Add click handlers for action buttons
+  listEl.querySelectorAll('[data-action]').forEach(btn => {
+    btn.addEventListener('click', (e) => {
+      e.stopPropagation();
+      const action = btn.dataset.action;
+      const id = btn.dataset.id;
+      handleDatasetAction(action, id);
+    });
   });
 }
 
@@ -195,6 +227,49 @@ function formatDate(dateString) {
 }
 
 /**
+ * Apply search and sort to datasets and re-render
+ */
+function applySearchAndSort() {
+  let filteredDatasets = allDatasets;
+
+  // Apply search filter
+  if (currentSearchQuery) {
+    const query = currentSearchQuery.toLowerCase();
+    filteredDatasets = filteredDatasets.filter(dataset => {
+      const nameMatch = dataset.name?.toLowerCase().includes(query);
+      const descMatch = dataset.description?.toLowerCase().includes(query);
+      const tagMatch = dataset.tags?.some(tag => tag.toLowerCase().includes(query));
+      return nameMatch || descMatch || tagMatch;
+    });
+  }
+
+  // Apply sort
+  const [sortField, sortOrder] = currentSortOption.split('_');
+  const sortFieldName = sortField === 'updated' ? 'updated_at' :
+                        sortField === 'created' ? 'created_at' : 'name';
+
+  filteredDatasets.sort((a, b) => {
+    let aVal, bVal;
+
+    if (sortFieldName === 'name') {
+      aVal = a.name?.toLowerCase() || '';
+      bVal = b.name?.toLowerCase() || '';
+    } else {
+      aVal = new Date(a[sortFieldName] || 0).getTime();
+      bVal = new Date(b[sortFieldName] || 0).getTime();
+    }
+
+    if (sortOrder === 'asc') {
+      return aVal < bVal ? -1 : aVal > bVal ? 1 : 0;
+    } else {
+      return aVal > bVal ? -1 : aVal < bVal ? 1 : 0;
+    }
+  });
+
+  renderDatasetList(filteredDatasets, window.selectedDatasetId);
+}
+
+/**
  * Initialize event listeners
  */
 function setupEventListeners() {
@@ -203,9 +278,26 @@ function setupEventListeners() {
 
   // New dataset button
   document.getElementById('new-dataset-btn').addEventListener('click', () => {
-    // TODO: Open dataset creation modal
-    console.log('New dataset');
+    openDatasetModal();
   });
+
+  // Search input
+  const searchInput = document.getElementById('dataset-search');
+  if (searchInput) {
+    searchInput.addEventListener('input', (e) => {
+      currentSearchQuery = e.target.value;
+      applySearchAndSort();
+    });
+  }
+
+  // Sort select
+  const sortSelect = document.getElementById('dataset-sort');
+  if (sortSelect) {
+    sortSelect.addEventListener('change', (e) => {
+      currentSortOption = e.target.value;
+      applySearchAndSort();
+    });
+  }
 
   // Rescan button
   document.getElementById('rescan-btn').addEventListener('click', async () => {
@@ -244,14 +336,12 @@ function setupEventListeners() {
 
   // Mapping button
   document.getElementById('mapping-btn').addEventListener('click', () => {
-    // TODO: Open mapping modal
-    console.log('Open mapping');
+    openMappingModal();
   });
 
   // Settings button
   document.getElementById('settings-btn').addEventListener('click', () => {
-    // TODO: Open settings modal
-    console.log('Open settings');
+    openSettingsModal();
   });
 }
 
@@ -261,6 +351,8 @@ function setupEventListeners() {
 async function init() {
   showLoading();
   setupEventListeners();
+  setupModalEventListeners();
+  setupAdditionalEventListeners();
 
   // Initialize WASM
   const wasmLoaded = await initWasm();
@@ -289,9 +381,11 @@ async function init() {
   // Load datasets
   try {
     const response = await sendMessage('get_datasets');
-    renderDatasetList(response?.datasets || []);
+    allDatasets = response?.datasets || [];
+    applySearchAndSort();
   } catch (error) {
     console.error('Failed to load datasets:', error);
+    allDatasets = [];
     renderDatasetList([]);
   }
 
@@ -513,6 +607,1133 @@ function getOnboardingSteps() {
     console.error('Onboarding error:', e);
     return [];
   }
+}
+
+// =============================================================================
+// Dataset Management Functions (Task 13.2)
+// =============================================================================
+
+// Current dataset being edited
+let currentEditDataset = null;
+let editFieldsData = [];
+
+/**
+ * Handle dataset action (edit, duplicate, delete)
+ */
+async function handleDatasetAction(action, datasetId) {
+  const dataset = allDatasets.find(d => d.id === datasetId);
+  if (!dataset && action !== 'delete') {
+    console.error('Dataset not found:', datasetId);
+    return;
+  }
+
+  switch (action) {
+    case 'edit':
+      openDatasetModal(dataset);
+      break;
+    case 'duplicate':
+      await duplicateDatasetAction(dataset);
+      break;
+    case 'delete':
+      showConfirmDialog(
+        '削除確認',
+        `「${dataset?.name || 'このデータセット'}」を削除しますか？この操作は取り消せません。`,
+        async () => {
+          await deleteDatasetAction(datasetId);
+        }
+      );
+      break;
+  }
+}
+
+/**
+ * Open dataset modal for create/edit
+ */
+function openDatasetModal(dataset = null) {
+  currentEditDataset = dataset;
+  editFieldsData = dataset?.fields ? JSON.parse(JSON.stringify(dataset.fields)) : [];
+
+  const modal = document.getElementById('dataset-modal');
+  const title = document.getElementById('dataset-modal-title');
+  const idInput = document.getElementById('dataset-id');
+  const nameInput = document.getElementById('dataset-name');
+  const descInput = document.getElementById('dataset-description');
+  const tagsInput = document.getElementById('dataset-tags');
+
+  // Set title
+  title.textContent = dataset ? 'データセット編集' : '新規データセット';
+
+  // Fill form
+  idInput.value = dataset?.id || '';
+  nameInput.value = dataset?.name || '';
+  descInput.value = dataset?.description || '';
+  tagsInput.value = dataset?.tags?.join(', ') || '';
+
+  // Render fields
+  renderEditFields();
+
+  // Show modal
+  modal.classList.remove('hidden');
+  nameInput.focus();
+}
+
+/**
+ * Close dataset modal
+ */
+function closeDatasetModal() {
+  const modal = document.getElementById('dataset-modal');
+  modal.classList.add('hidden');
+  currentEditDataset = null;
+  editFieldsData = [];
+  clearFormErrors();
+}
+
+/**
+ * Render fields in edit modal
+ */
+function renderEditFields() {
+  const container = document.getElementById('fields-container');
+
+  if (editFieldsData.length === 0) {
+    container.innerHTML = '<div class="field-empty">フィールドがありません。「フィールド追加」で追加してください。</div>';
+    return;
+  }
+
+  container.innerHTML = editFieldsData.map((field, index) => `
+    <div class="field-item" data-index="${index}">
+      <div class="field-item-row">
+        <input type="text" class="field-label" placeholder="ラベル" value="${escapeHtml(field.label || '')}">
+        <select class="field-type">
+          <option value="text" ${field.field_type === 'text' ? 'selected' : ''}>テキスト</option>
+          <option value="email" ${field.field_type === 'email' ? 'selected' : ''}>メール</option>
+          <option value="password" ${field.field_type === 'password' ? 'selected' : ''}>パスワード</option>
+          <option value="number" ${field.field_type === 'number' ? 'selected' : ''}>数値</option>
+          <option value="tel" ${field.field_type === 'tel' ? 'selected' : ''}>電話番号</option>
+          <option value="date" ${field.field_type === 'date' ? 'selected' : ''}>日付</option>
+          <option value="select" ${field.field_type === 'select' ? 'selected' : ''}>選択</option>
+          <option value="checkbox" ${field.field_type === 'checkbox' ? 'selected' : ''}>チェックボックス</option>
+          <option value="radio" ${field.field_type === 'radio' ? 'selected' : ''}>ラジオ</option>
+          <option value="textarea" ${field.field_type === 'textarea' ? 'selected' : ''}>テキストエリア</option>
+        </select>
+        <button type="button" class="field-delete-btn" data-index="${index}">&times;</button>
+      </div>
+      <div class="field-item-row">
+        <input type="text" class="field-value" placeholder="値" value="${escapeHtml(getFieldValueDisplay(field.value))}">
+      </div>
+    </div>
+  `).join('');
+
+  // Add event listeners for field inputs
+  container.querySelectorAll('.field-item').forEach((item, index) => {
+    const labelInput = item.querySelector('.field-label');
+    const typeSelect = item.querySelector('.field-type');
+    const valueInput = item.querySelector('.field-value');
+    const deleteBtn = item.querySelector('.field-delete-btn');
+
+    labelInput.addEventListener('change', () => {
+      editFieldsData[index].label = labelInput.value;
+    });
+
+    typeSelect.addEventListener('change', () => {
+      editFieldsData[index].field_type = typeSelect.value;
+    });
+
+    valueInput.addEventListener('change', () => {
+      editFieldsData[index].value = { type: 'static', value: valueInput.value };
+    });
+
+    deleteBtn.addEventListener('click', () => {
+      editFieldsData.splice(index, 1);
+      renderEditFields();
+    });
+  });
+}
+
+/**
+ * Get display value for field value
+ */
+function getFieldValueDisplay(fieldValue) {
+  if (!fieldValue) return '';
+  if (fieldValue.type === 'static') {
+    return fieldValue.value || '';
+  }
+  // For dynamic values, show a placeholder
+  return `[動的: ${fieldValue.rule?.type || 'unknown'}]`;
+}
+
+/**
+ * Add a new field to the edit form
+ */
+function addFieldToEdit() {
+  editFieldsData.push({
+    id: crypto.randomUUID(),
+    label: '',
+    field_type: 'text',
+    value: { type: 'static', value: '' }
+  });
+  renderEditFields();
+}
+
+/**
+ * Save dataset from modal
+ */
+async function saveDatasetFromModal() {
+  const idInput = document.getElementById('dataset-id');
+  const nameInput = document.getElementById('dataset-name');
+  const descInput = document.getElementById('dataset-description');
+  const tagsInput = document.getElementById('dataset-tags');
+
+  // Validate
+  clearFormErrors();
+  const name = nameInput.value.trim();
+  if (!name) {
+    showFormError('dataset-name', 'データセット名は必須です');
+    return;
+  }
+
+  // Validate fields
+  for (const field of editFieldsData) {
+    if (!field.label?.trim()) {
+      showResult(false, 'すべてのフィールドにラベルを入力してください');
+      return;
+    }
+  }
+
+  const isNew = !idInput.value;
+  const now = new Date().toISOString();
+
+  const dataset = {
+    id: idInput.value || crypto.randomUUID(),
+    name: name,
+    description: descInput.value.trim(),
+    tags: tagsInput.value.split(',').map(t => t.trim()).filter(t => t),
+    fields: editFieldsData,
+    is_template: false,
+    created_at: currentEditDataset?.created_at || now,
+    updated_at: now
+  };
+
+  try {
+    await sendMessage('save_dataset', { dataset });
+
+    // Update local data
+    if (isNew) {
+      allDatasets.push(dataset);
+    } else {
+      const index = allDatasets.findIndex(d => d.id === dataset.id);
+      if (index >= 0) {
+        allDatasets[index] = dataset;
+      }
+    }
+
+    closeDatasetModal();
+    applySearchAndSort();
+    showResult(true, isNew ? 'データセットを作成しました' : 'データセットを更新しました');
+  } catch (error) {
+    console.error('Failed to save dataset:', error);
+    showResult(false, '保存に失敗しました: ' + error.message);
+  }
+}
+
+/**
+ * Duplicate dataset
+ */
+async function duplicateDatasetAction(dataset) {
+  const now = new Date().toISOString();
+
+  const newDataset = {
+    ...JSON.parse(JSON.stringify(dataset)),
+    id: crypto.randomUUID(),
+    name: dataset.name + ' (コピー)',
+    created_at: now,
+    updated_at: now
+  };
+
+  // Generate new IDs for fields
+  newDataset.fields = newDataset.fields.map(f => ({
+    ...f,
+    id: crypto.randomUUID()
+  }));
+
+  try {
+    await sendMessage('save_dataset', { dataset: newDataset });
+    allDatasets.push(newDataset);
+    applySearchAndSort();
+    showResult(true, 'データセットを複製しました');
+  } catch (error) {
+    console.error('Failed to duplicate dataset:', error);
+    showResult(false, '複製に失敗しました: ' + error.message);
+  }
+}
+
+/**
+ * Delete dataset
+ */
+async function deleteDatasetAction(datasetId) {
+  try {
+    await sendMessage('delete_dataset', { datasetId });
+
+    // Update local data
+    allDatasets = allDatasets.filter(d => d.id !== datasetId);
+
+    // Clear selection if deleted dataset was selected
+    if (window.selectedDatasetId === datasetId) {
+      window.selectedDatasetId = null;
+      document.getElementById('fill-btn').disabled = true;
+      document.getElementById('mapping-btn').disabled = true;
+    }
+
+    applySearchAndSort();
+    showResult(true, 'データセットを削除しました');
+  } catch (error) {
+    console.error('Failed to delete dataset:', error);
+    showResult(false, '削除に失敗しました: ' + error.message);
+  }
+}
+
+/**
+ * Show confirmation dialog
+ */
+function showConfirmDialog(title, message, onConfirm) {
+  const dialog = document.getElementById('confirm-dialog');
+  const titleEl = document.getElementById('confirm-dialog-title');
+  const messageEl = document.getElementById('confirm-dialog-message');
+  const okBtn = document.getElementById('confirm-dialog-ok');
+  const cancelBtn = document.getElementById('confirm-dialog-cancel');
+
+  titleEl.textContent = title;
+  messageEl.textContent = message;
+
+  dialog.classList.remove('hidden');
+
+  const cleanup = () => {
+    dialog.classList.add('hidden');
+    okBtn.removeEventListener('click', handleOk);
+    cancelBtn.removeEventListener('click', handleCancel);
+  };
+
+  const handleOk = () => {
+    cleanup();
+    onConfirm();
+  };
+
+  const handleCancel = () => {
+    cleanup();
+  };
+
+  okBtn.addEventListener('click', handleOk);
+  cancelBtn.addEventListener('click', handleCancel);
+}
+
+/**
+ * Show form error
+ */
+function showFormError(fieldId, message) {
+  const errorEl = document.getElementById(fieldId + '-error');
+  if (errorEl) {
+    errorEl.textContent = message;
+  }
+  const input = document.getElementById(fieldId);
+  if (input) {
+    input.style.borderColor = '#c62828';
+  }
+}
+
+/**
+ * Clear form errors
+ */
+function clearFormErrors() {
+  document.querySelectorAll('.error-message').forEach(el => {
+    el.textContent = '';
+  });
+  document.querySelectorAll('.modal input, .modal textarea').forEach(el => {
+    el.style.borderColor = '';
+  });
+}
+
+/**
+ * Setup modal event listeners
+ */
+function setupModalEventListeners() {
+  // Dataset modal
+  document.getElementById('dataset-modal-close')?.addEventListener('click', closeDatasetModal);
+  document.getElementById('dataset-modal-cancel')?.addEventListener('click', closeDatasetModal);
+  document.getElementById('dataset-modal-save')?.addEventListener('click', saveDatasetFromModal);
+  document.getElementById('add-field-btn')?.addEventListener('click', addFieldToEdit);
+
+  // Mapping modal
+  document.getElementById('mapping-modal-close')?.addEventListener('click', closeMappingModal);
+  document.getElementById('mapping-modal-cancel')?.addEventListener('click', closeMappingModal);
+  document.getElementById('mapping-modal-save')?.addEventListener('click', saveMappingFromModal);
+  document.getElementById('mapping-auto-suggest')?.addEventListener('click', autoSuggestMappings);
+  document.getElementById('mapping-clear-all')?.addEventListener('click', clearAllMappings);
+
+  // Settings modal
+  document.getElementById('settings-modal-close')?.addEventListener('click', closeSettingsModal);
+  document.getElementById('settings-modal-cancel')?.addEventListener('click', closeSettingsModal);
+  document.getElementById('settings-modal-save')?.addEventListener('click', saveSettingsFromModal);
+  document.getElementById('settings-clear-history')?.addEventListener('click', clearHistory);
+
+  // Close modals on backdrop click
+  document.querySelectorAll('.modal-backdrop').forEach(backdrop => {
+    backdrop.addEventListener('click', () => {
+      backdrop.closest('.modal')?.classList.add('hidden');
+    });
+  });
+
+  // Confirm dialog
+  const confirmBackdrop = document.querySelector('#confirm-dialog .modal-backdrop');
+  if (confirmBackdrop) {
+    confirmBackdrop.addEventListener('click', () => {
+      document.getElementById('confirm-dialog').classList.add('hidden');
+    });
+  }
+}
+
+// =============================================================================
+// Mapping Functions (Task 13.3)
+// =============================================================================
+
+// Current mapping state
+let detectedFields = [];
+let currentMappingDataset = null;
+let currentMappings = [];
+let existingMappingId = null;
+
+/**
+ * Open mapping modal
+ */
+async function openMappingModal() {
+  if (!window.selectedDatasetId) {
+    showResult(false, 'データセットを選択してください');
+    return;
+  }
+
+  currentMappingDataset = allDatasets.find(d => d.id === window.selectedDatasetId);
+  if (!currentMappingDataset) {
+    showResult(false, 'データセットが見つかりません');
+    return;
+  }
+
+  // Get current URL
+  const currentUrl = await getCurrentTabUrl();
+
+  // Detect fields on current page
+  try {
+    const response = await sendMessage('detect_fields');
+    detectedFields = response?.fields || [];
+  } catch (error) {
+    console.error('Failed to detect fields:', error);
+    detectedFields = [];
+  }
+
+  // Check for existing mapping
+  try {
+    const response = await sendMessage('get_mappings');
+    const existingMapping = response?.mappings?.find(m =>
+      m.dataset_id === currentMappingDataset.id
+    );
+    if (existingMapping) {
+      existingMappingId = existingMapping.id;
+      currentMappings = existingMapping.field_mappings || [];
+      document.getElementById('mapping-url').value = existingMapping.url_pattern || currentUrl;
+    } else {
+      existingMappingId = null;
+      currentMappings = [];
+      document.getElementById('mapping-url').value = currentUrl;
+    }
+  } catch (error) {
+    console.error('Failed to get mappings:', error);
+    existingMappingId = null;
+    currentMappings = [];
+    document.getElementById('mapping-url').value = currentUrl;
+  }
+
+  // Update modal info
+  document.getElementById('mapping-dataset-name').textContent = currentMappingDataset.name;
+  document.getElementById('mapping-detected-count').textContent = detectedFields.length;
+
+  // Render mapping table
+  renderMappingTable();
+
+  // Show modal
+  document.getElementById('mapping-modal').classList.remove('hidden');
+}
+
+/**
+ * Close mapping modal
+ */
+function closeMappingModal() {
+  document.getElementById('mapping-modal').classList.add('hidden');
+  currentMappingDataset = null;
+  detectedFields = [];
+  currentMappings = [];
+  existingMappingId = null;
+}
+
+/**
+ * Render mapping table
+ */
+function renderMappingTable() {
+  const tbody = document.getElementById('mapping-table-body');
+
+  if (detectedFields.length === 0) {
+    tbody.innerHTML = `
+      <tr>
+        <td colspan="3" style="text-align: center; color: #888; padding: 20px;">
+          ページ上にフィールドが検出されませんでした
+        </td>
+      </tr>
+    `;
+    return;
+  }
+
+  const datasetFields = currentMappingDataset?.fields || [];
+
+  tbody.innerHTML = detectedFields.map((field, index) => {
+    const fieldName = field.label_text || field.name || field.id || `フィールド ${index + 1}`;
+    const fieldMeta = [field.input_type, field.tag_name].filter(Boolean).join(' / ');
+    const currentMapping = currentMappings.find(m =>
+      m.page_field_selector === field.css_selector
+    );
+    const selectedFieldId = currentMapping?.dataset_field_id || '';
+
+    return `
+      <tr data-field-index="${index}">
+        <td>
+          <div class="field-info">
+            <span class="field-name">${escapeHtml(fieldName)}</span>
+            <span class="field-meta">${escapeHtml(fieldMeta)}</span>
+          </div>
+        </td>
+        <td>→</td>
+        <td>
+          <select class="mapping-select" data-selector="${escapeHtml(field.css_selector)}">
+            <option value="">-- マッピングなし --</option>
+            ${datasetFields.map(df => `
+              <option value="${df.id}" ${df.id === selectedFieldId ? 'selected' : ''}>
+                ${escapeHtml(df.label)}
+              </option>
+            `).join('')}
+          </select>
+        </td>
+      </tr>
+    `;
+  }).join('');
+
+  // Add change listeners
+  tbody.querySelectorAll('.mapping-select').forEach(select => {
+    select.addEventListener('change', (e) => {
+      const selector = e.target.dataset.selector;
+      const fieldId = e.target.value;
+
+      // Update current mappings
+      const existingIndex = currentMappings.findIndex(m => m.page_field_selector === selector);
+      if (fieldId) {
+        const mapping = {
+          page_field_selector: selector,
+          dataset_field_id: fieldId
+        };
+        if (existingIndex >= 0) {
+          currentMappings[existingIndex] = mapping;
+        } else {
+          currentMappings.push(mapping);
+        }
+      } else {
+        if (existingIndex >= 0) {
+          currentMappings.splice(existingIndex, 1);
+        }
+      }
+    });
+  });
+}
+
+/**
+ * Auto-suggest mappings using WASM
+ */
+function autoSuggestMappings() {
+  if (!currentMappingDataset || detectedFields.length === 0) return;
+
+  const suggestions = getMappingSuggestions(detectedFields, currentMappingDataset.fields);
+
+  // Apply suggestions
+  currentMappings = suggestions.map(s => ({
+    page_field_selector: s.detected_field_selector,
+    dataset_field_id: s.dataset_field_id
+  }));
+
+  // Re-render table
+  renderMappingTable();
+  showResult(true, `${suggestions.length}件のマッピングを提案しました`);
+}
+
+/**
+ * Clear all mappings
+ */
+function clearAllMappings() {
+  currentMappings = [];
+  renderMappingTable();
+}
+
+/**
+ * Save mapping from modal
+ */
+async function saveMappingFromModal() {
+  const urlPattern = document.getElementById('mapping-url').value.trim();
+
+  if (!urlPattern) {
+    showResult(false, 'URLパターンを入力してください');
+    return;
+  }
+
+  const now = new Date().toISOString();
+
+  const mapping = {
+    id: existingMappingId || crypto.randomUUID(),
+    name: `${currentMappingDataset.name} マッピング`,
+    url_pattern: urlPattern,
+    dataset_id: currentMappingDataset.id,
+    field_mappings: currentMappings,
+    created_at: existingMappingId ? undefined : now,
+    updated_at: now
+  };
+
+  try {
+    await sendMessage('save_mapping', { mapping });
+    closeMappingModal();
+    showResult(true, 'マッピングを保存しました');
+  } catch (error) {
+    console.error('Failed to save mapping:', error);
+    showResult(false, '保存に失敗しました: ' + error.message);
+  }
+}
+
+// =============================================================================
+// Settings Functions (Task 13.5)
+// =============================================================================
+
+// Current settings state
+let currentSettings = null;
+
+/**
+ * Open settings modal
+ */
+async function openSettingsModal() {
+  // Load current settings
+  try {
+    const response = await sendMessage('get_settings');
+    currentSettings = response?.settings || {};
+  } catch (error) {
+    console.error('Failed to load settings:', error);
+    currentSettings = {};
+  }
+
+  // Populate form
+  document.getElementById('settings-language').value = currentSettings.language || 'ja';
+  document.getElementById('settings-delay').value = currentSettings.default_delay_ms || 0;
+  document.getElementById('settings-history-max').value = currentSettings.history_max_count || 100;
+  document.getElementById('settings-encryption').checked = currentSettings.encryption_enabled || false;
+  document.getElementById('settings-show-hidden').checked = currentSettings.show_hidden_fields || false;
+  document.getElementById('settings-auto-detect').checked = currentSettings.auto_detect_fields !== false;
+
+  // Show modal
+  document.getElementById('settings-modal').classList.remove('hidden');
+}
+
+/**
+ * Close settings modal
+ */
+function closeSettingsModal() {
+  document.getElementById('settings-modal').classList.add('hidden');
+  currentSettings = null;
+}
+
+/**
+ * Save settings from modal
+ */
+async function saveSettingsFromModal() {
+  const settings = {
+    language: document.getElementById('settings-language').value,
+    default_delay_ms: parseInt(document.getElementById('settings-delay').value, 10) || 0,
+    history_max_count: parseInt(document.getElementById('settings-history-max').value, 10) || 100,
+    encryption_enabled: document.getElementById('settings-encryption').checked,
+    show_hidden_fields: document.getElementById('settings-show-hidden').checked,
+    auto_detect_fields: document.getElementById('settings-auto-detect').checked
+  };
+
+  try {
+    await sendMessage('save_settings', { settings });
+
+    // Update locale if changed
+    if (settings.language !== currentLocale) {
+      setLocale(settings.language);
+    }
+
+    closeSettingsModal();
+    showResult(true, '設定を保存しました');
+  } catch (error) {
+    console.error('Failed to save settings:', error);
+    showResult(false, '保存に失敗しました: ' + error.message);
+  }
+}
+
+/**
+ * Clear history
+ */
+async function clearHistory() {
+  showConfirmDialog(
+    '履歴クリア',
+    'すべての入力履歴を削除しますか？この操作は取り消せません。',
+    async () => {
+      try {
+        await sendMessage('clear_history');
+        showResult(true, '履歴をクリアしました');
+      } catch (error) {
+        console.error('Failed to clear history:', error);
+        showResult(false, 'クリアに失敗しました: ' + error.message);
+      }
+    }
+  );
+}
+
+// =============================================================================
+// Templates Functions (Task 13.6)
+// =============================================================================
+
+/**
+ * Open templates modal
+ */
+async function openTemplatesModal() {
+  try {
+    const response = await sendMessage('get_templates');
+    const templates = response?.templates || [];
+    renderTemplatesList(templates);
+  } catch (error) {
+    console.error('Failed to load templates:', error);
+    renderTemplatesList([]);
+  }
+
+  document.getElementById('templates-modal').classList.remove('hidden');
+}
+
+/**
+ * Close templates modal
+ */
+function closeTemplatesModal() {
+  document.getElementById('templates-modal').classList.add('hidden');
+}
+
+/**
+ * Render templates list
+ */
+function renderTemplatesList(templates) {
+  const listEl = document.getElementById('templates-list');
+
+  if (!templates || templates.length === 0) {
+    listEl.innerHTML = '<div class="history-empty">テンプレートがありません</div>';
+    return;
+  }
+
+  listEl.innerHTML = templates.map(template => `
+    <div class="template-item" data-id="${template.id}">
+      <div class="template-item-name">${escapeHtml(template.name)}</div>
+      <div class="template-item-desc">${escapeHtml(template.description || '')}</div>
+    </div>
+  `).join('');
+
+  listEl.querySelectorAll('.template-item').forEach(item => {
+    item.addEventListener('click', () => createFromTemplate(item.dataset.id));
+  });
+}
+
+/**
+ * Create dataset from template
+ */
+async function createFromTemplate(templateId) {
+  const name = prompt('新しいデータセットの名前を入力してください:');
+  if (!name) return;
+
+  try {
+    const response = await sendMessage('create_from_template', {
+      templateId,
+      name
+    });
+
+    if (response?.success) {
+      allDatasets.push(response.dataset);
+      applySearchAndSort();
+      closeTemplatesModal();
+      showResult(true, 'テンプレートからデータセットを作成しました');
+    } else {
+      showResult(false, response?.error || '作成に失敗しました');
+    }
+  } catch (error) {
+    console.error('Failed to create from template:', error);
+    showResult(false, '作成に失敗しました: ' + error.message);
+  }
+}
+
+// =============================================================================
+// History Functions (Task 13.7)
+// =============================================================================
+
+/**
+ * Open history modal
+ */
+async function openHistoryModal() {
+  try {
+    const response = await sendMessage('get_history', { limit: 50 });
+    renderHistoryList(response?.history || []);
+  } catch (error) {
+    console.error('Failed to load history:', error);
+    renderHistoryList([]);
+  }
+
+  document.getElementById('history-modal').classList.remove('hidden');
+}
+
+/**
+ * Close history modal
+ */
+function closeHistoryModal() {
+  document.getElementById('history-modal').classList.add('hidden');
+}
+
+/**
+ * Render history list
+ */
+function renderHistoryList(history) {
+  const listEl = document.getElementById('history-list');
+
+  if (!history || history.length === 0) {
+    listEl.innerHTML = '<div class="history-empty">履歴がありません</div>';
+    return;
+  }
+
+  listEl.innerHTML = history.map(item => {
+    const date = new Date(item.timestamp);
+    const timeStr = date.toLocaleString('ja-JP');
+
+    return `
+      <div class="history-item">
+        <div class="history-item-header">
+          <span class="history-item-url">${escapeHtml(item.url || '(URL不明)')}</span>
+          <span class="history-item-time">${timeStr}</span>
+        </div>
+        <div class="history-item-details">
+          ${item.success_count || 0}件入力、${item.skip_count || 0}件スキップ
+        </div>
+      </div>
+    `;
+  }).join('');
+}
+
+// =============================================================================
+// Import/Export Functions (Task 13.10)
+// =============================================================================
+
+let importData = null;
+
+/**
+ * Open import/export modal
+ */
+function openImportExportModal() {
+  importData = null;
+  document.getElementById('import-preview').classList.add('hidden');
+  document.getElementById('import-export-modal').classList.remove('hidden');
+}
+
+/**
+ * Close import/export modal
+ */
+function closeImportExportModal() {
+  document.getElementById('import-export-modal').classList.add('hidden');
+  importData = null;
+}
+
+/**
+ * Export data
+ */
+function exportData() {
+  const format = document.querySelector('input[name="export-format"]:checked')?.value || 'json';
+  const content = exportDatasets(allDatasets, format);
+
+  if (!content) {
+    showResult(false, 'エクスポートに失敗しました');
+    return;
+  }
+
+  // Download file
+  const blob = new Blob([content], { type: format === 'json' ? 'application/json' : 'text/csv' });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = `qa-form-filler-data.${format}`;
+  a.click();
+  URL.revokeObjectURL(url);
+
+  showResult(true, 'エクスポートしました');
+}
+
+/**
+ * Handle file import
+ */
+function handleImportFile(file) {
+  const reader = new FileReader();
+  reader.onload = (e) => {
+    const content = e.target?.result;
+    if (typeof content !== 'string') return;
+
+    const format = file.name.endsWith('.csv') ? 'csv' : 'json';
+    const result = parseImportFile(content, format);
+
+    if (result.error) {
+      showResult(false, 'インポートファイルの解析に失敗しました: ' + result.error);
+      return;
+    }
+
+    importData = result;
+    const previewText = document.getElementById('import-preview-text');
+    previewText.textContent = `${result.datasets?.length || 0}件のデータセットを検出しました`;
+    document.getElementById('import-preview').classList.remove('hidden');
+  };
+  reader.readAsText(file);
+}
+
+/**
+ * Confirm import
+ */
+async function confirmImport() {
+  if (!importData?.datasets) return;
+
+  for (const dataset of importData.datasets) {
+    try {
+      await sendMessage('save_dataset', { dataset });
+      allDatasets.push(dataset);
+    } catch (error) {
+      console.error('Failed to import dataset:', error);
+    }
+  }
+
+  applySearchAndSort();
+  closeImportExportModal();
+  showResult(true, `${importData.datasets.length}件のデータセットをインポートしました`);
+}
+
+// =============================================================================
+// Onboarding Functions (Task 13.8)
+// =============================================================================
+
+let onboardingSteps = [];
+let currentOnboardingStep = 0;
+
+/**
+ * Show onboarding if needed
+ */
+async function checkOnboarding() {
+  try {
+    const response = await sendMessage('get_settings');
+    if (!response?.settings?.onboarding_completed) {
+      showOnboarding();
+    }
+  } catch (error) {
+    console.error('Failed to check onboarding:', error);
+  }
+}
+
+/**
+ * Show onboarding modal
+ */
+function showOnboarding() {
+  onboardingSteps = getOnboardingSteps();
+  currentOnboardingStep = 0;
+  renderOnboardingStep();
+  document.getElementById('onboarding-modal').classList.remove('hidden');
+}
+
+/**
+ * Render current onboarding step
+ */
+function renderOnboardingStep() {
+  const step = onboardingSteps[currentOnboardingStep];
+  if (!step) return;
+
+  const stepEl = document.getElementById('onboarding-step');
+  stepEl.innerHTML = `
+    <div class="icon-large">${step.icon || '📋'}</div>
+    <h4>${escapeHtml(step.title)}</h4>
+    <p>${escapeHtml(step.description)}</p>
+  `;
+
+  // Update indicators
+  const indicatorsEl = document.getElementById('onboarding-indicators');
+  indicatorsEl.innerHTML = onboardingSteps.map((_, i) =>
+    `<div class="onboarding-indicator ${i === currentOnboardingStep ? 'active' : ''}"></div>`
+  ).join('');
+
+  // Update button text
+  const nextBtn = document.getElementById('onboarding-next');
+  nextBtn.textContent = currentOnboardingStep === onboardingSteps.length - 1 ? '始める' : '次へ';
+}
+
+/**
+ * Next onboarding step
+ */
+function nextOnboardingStep() {
+  if (currentOnboardingStep < onboardingSteps.length - 1) {
+    currentOnboardingStep++;
+    renderOnboardingStep();
+  } else {
+    completeOnboarding();
+  }
+}
+
+/**
+ * Skip/complete onboarding
+ */
+async function completeOnboarding() {
+  try {
+    await sendMessage('save_settings', {
+      settings: { onboarding_completed: true }
+    });
+  } catch (error) {
+    console.error('Failed to save onboarding state:', error);
+  }
+
+  document.getElementById('onboarding-modal').classList.add('hidden');
+}
+
+// =============================================================================
+// Password Functions (Task 13.9)
+// =============================================================================
+
+let passwordCallback = null;
+let passwordMode = 'unlock'; // 'unlock', 'setup', 'change'
+
+/**
+ * Show password modal
+ */
+function showPasswordModal(mode, callback) {
+  passwordMode = mode;
+  passwordCallback = callback;
+
+  const title = document.getElementById('password-modal-title');
+  const confirmGroup = document.getElementById('password-confirm-group');
+
+  switch (mode) {
+    case 'setup':
+      title.textContent = 'パスワード設定';
+      confirmGroup.classList.remove('hidden');
+      break;
+    case 'change':
+      title.textContent = 'パスワード変更';
+      confirmGroup.classList.remove('hidden');
+      break;
+    default:
+      title.textContent = 'パスワード入力';
+      confirmGroup.classList.add('hidden');
+  }
+
+  document.getElementById('password-input').value = '';
+  document.getElementById('password-confirm').value = '';
+  document.getElementById('password-error').textContent = '';
+  document.getElementById('password-modal').classList.remove('hidden');
+  document.getElementById('password-input').focus();
+}
+
+/**
+ * Close password modal
+ */
+function closePasswordModal() {
+  document.getElementById('password-modal').classList.add('hidden');
+  passwordCallback = null;
+}
+
+/**
+ * Submit password
+ */
+function submitPassword() {
+  const password = document.getElementById('password-input').value;
+  const confirm = document.getElementById('password-confirm').value;
+  const errorEl = document.getElementById('password-error');
+
+  if (!password) {
+    errorEl.textContent = 'パスワードを入力してください';
+    return;
+  }
+
+  if ((passwordMode === 'setup' || passwordMode === 'change') && password !== confirm) {
+    errorEl.textContent = 'パスワードが一致しません';
+    return;
+  }
+
+  if (passwordCallback) {
+    passwordCallback(password);
+  }
+
+  closePasswordModal();
+}
+
+// =============================================================================
+// Additional Event Listeners Setup
+// =============================================================================
+
+/**
+ * Setup additional modal event listeners
+ */
+function setupAdditionalEventListeners() {
+  // Header buttons
+  document.getElementById('history-btn')?.addEventListener('click', openHistoryModal);
+  document.getElementById('templates-btn')?.addEventListener('click', openTemplatesModal);
+  document.getElementById('import-export-btn')?.addEventListener('click', openImportExportModal);
+
+  // Templates modal
+  document.getElementById('templates-modal-close')?.addEventListener('click', closeTemplatesModal);
+  document.getElementById('templates-modal-close-btn')?.addEventListener('click', closeTemplatesModal);
+
+  // History modal
+  document.getElementById('history-modal-close')?.addEventListener('click', closeHistoryModal);
+  document.getElementById('history-modal-close-btn')?.addEventListener('click', closeHistoryModal);
+  document.getElementById('history-clear-btn')?.addEventListener('click', clearHistory);
+
+  // Import/Export modal
+  document.getElementById('import-export-modal-close')?.addEventListener('click', closeImportExportModal);
+  document.getElementById('import-export-modal-close-btn')?.addEventListener('click', closeImportExportModal);
+  document.getElementById('export-btn')?.addEventListener('click', exportData);
+  document.getElementById('import-file-btn')?.addEventListener('click', () => {
+    document.getElementById('import-file-input')?.click();
+  });
+  document.getElementById('import-file-input')?.addEventListener('change', (e) => {
+    const file = e.target?.files?.[0];
+    if (file) handleImportFile(file);
+  });
+  document.getElementById('import-confirm-btn')?.addEventListener('click', confirmImport);
+
+  // Dropzone
+  const dropzone = document.getElementById('import-dropzone');
+  if (dropzone) {
+    dropzone.addEventListener('dragover', (e) => {
+      e.preventDefault();
+      dropzone.classList.add('dragover');
+    });
+    dropzone.addEventListener('dragleave', () => {
+      dropzone.classList.remove('dragover');
+    });
+    dropzone.addEventListener('drop', (e) => {
+      e.preventDefault();
+      dropzone.classList.remove('dragover');
+      const file = e.dataTransfer?.files?.[0];
+      if (file) handleImportFile(file);
+    });
+  }
+
+  // Onboarding modal
+  document.getElementById('onboarding-skip')?.addEventListener('click', completeOnboarding);
+  document.getElementById('onboarding-next')?.addEventListener('click', nextOnboardingStep);
+
+  // Password modal
+  document.getElementById('password-cancel')?.addEventListener('click', closePasswordModal);
+  document.getElementById('password-submit')?.addEventListener('click', submitPassword);
 }
 
 // Start initialization when DOM is ready
