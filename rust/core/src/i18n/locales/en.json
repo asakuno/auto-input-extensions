@@ -3,73 +3,198 @@
     "dataset": {
       "create_button": "Create New",
       "name_placeholder": "Enter dataset name",
+      "description_placeholder": "Description (optional)",
       "delete_confirm": "Delete \"{name}\"?",
       "edit_button": "Edit",
       "duplicate_button": "Duplicate",
-      "copy_suffix": " - Copy"
+      "copy_suffix": " - Copy",
+      "import_suffix": " - Import",
+      "field_add": "Add Field",
+      "field_remove": "Remove Field",
+      "no_datasets": "No datasets",
+      "select_prompt": "Select a dataset",
+      "tags_placeholder": "Enter tags (press Enter to add)",
+      "search_placeholder": "Search datasets",
+      "sort_name": "Sort by Name",
+      "sort_updated": "Sort by Updated",
+      "sort_created": "Sort by Created"
+    },
+    "field": {
+      "label_placeholder": "Enter label",
+      "value_placeholder": "Enter value",
+      "type_text": "Text",
+      "type_email": "Email",
+      "type_password": "Password",
+      "type_number": "Number",
+      "type_tel": "Phone",
+      "type_date": "Date",
+      "type_select": "Select",
+      "type_radio": "Radio",
+      "type_checkbox": "Checkbox",
+      "type_textarea": "Textarea",
+      "value_static": "Static",
+      "value_dynamic": "Dynamic",
+      "show_password": "Show",
+      "hide_password": "Hide"
+    },
+    "dynamic": {
+      "type_sequence": "Sequence",
+      "type_random_string": "Random String",
+      "type_random_number": "Random Number",
+      "type_timestamp": "Timestamp",
+      "type_uuid": "UUID",
+      "sequence_prefix": "Prefix",
+      "sequence_suffix": "Suffix",
+      "sequence_start": "Start Number",
+      "sequence_increment": "Increment",
+      "sequence_current": "Current Value",
+      "sequence_reset": "Reset",
+      "random_length": "Length",
+      "random_charset": "Characters",
+      "charset_uppercase": "Uppercase",
+      "charset_lowercase": "Lowercase",
+      "charset_digits": "Digits",
+      "charset_symbols": "Symbols",
+      "random_min": "Minimum",
+      "random_max": "Maximum",
+      "timestamp_format": "Format",
+      "timestamp_format_hint": "e.g., YYYY-MM-DD, YYYY/MM/DD HH:mm:ss"
     },
     "mapping": {
       "title": "Field Mapping",
       "save_button": "Save Mapping",
       "detected_fields": "Detected Fields",
       "dataset_fields": "Dataset Fields",
-      "auto_suggest": "Apply Suggestions"
+      "auto_suggest": "Apply Suggestions",
+      "clear_mapping": "Clear Mapping",
+      "confidence": "Confidence",
+      "reason_name_match": "Name attribute match",
+      "reason_autocomplete_match": "Autocomplete attribute match",
+      "reason_label_match": "Label text match",
+      "reason_partial_match": "Partial match",
+      "reason_type_match": "Type match",
+      "selector_css": "CSS Selector",
+      "selector_xpath": "XPath",
+      "selector_attributes": "Attribute-based",
+      "url_pattern": "URL Pattern",
+      "no_detected_fields": "No detected fields",
+      "unmapped": "Unmapped"
     },
     "fill": {
       "execute_button": "Fill Form",
       "success": "{success} filled, {skip} skipped",
-      "in_progress": "Filling..."
+      "in_progress": "Filling...",
+      "complete": "Fill complete",
+      "no_mapping": "No mapping configured",
+      "quick_fill": "Quick Fill"
     },
     "template": {
       "title": "Templates",
       "save_as": "Save as Template",
-      "create_from": "Create from Template"
+      "create_from": "Create from Template",
+      "preset_label": "Preset",
+      "user_label": "User Created",
+      "preset_user_registration": "User Registration Form",
+      "preset_login": "Login Form",
+      "preset_contact": "Contact Form"
     },
     "history": {
       "title": "Fill History",
       "refill_button": "Refill",
-      "clear_all": "Clear All"
+      "clear_all": "Clear All",
+      "clear_confirm": "Delete all history?",
+      "delete_confirm": "Delete this history entry?",
+      "empty": "No history",
+      "url_mismatch_warning": "Current URL doesn't match history URL. Continue?",
+      "details": "Details",
+      "filled_at": "Filled at",
+      "used_dataset": "Dataset used"
     },
     "settings": {
       "title": "Settings",
       "encryption": "Encryption",
+      "encryption_enabled": "Enable data encryption",
       "master_password": "Master Password",
+      "master_password_set": "Set",
+      "master_password_change": "Change",
+      "current_password": "Current Password",
+      "new_password": "New Password",
+      "confirm_password": "Confirm Password",
       "delay": "Input Delay (ms)",
+      "delay_hint": "Delay between fields (0 to disable)",
       "language": "Language",
+      "language_ja": "日本語",
+      "language_en": "English",
       "show_hidden": "Show Hidden Fields",
-      "history_limit": "Max History Count"
+      "history_limit": "Max History Count",
+      "auto_detect": "Auto-detect Fields",
+      "save_success": "Settings saved",
+      "reset_data": "Reset Data",
+      "reset_confirm": "This will delete all data. This action cannot be undone. Continue?"
+    },
+    "main": {
+      "current_url": "Current URL",
+      "detected_count": "Detected: {count} fields",
+      "version": "Version {version}"
     }
   },
   "error": {
     "validation": {
       "name_required": "Name is required",
       "name_too_long": "Name must be {max} characters or less",
+      "name_whitespace_only": "Name cannot be only whitespace",
       "fields_limit": "Maximum {max} fields allowed",
       "label_required": "Label is required",
-      "label_too_long": "Label must be {max} characters or less"
+      "label_too_long": "Label must be {max} characters or less",
+      "password_mismatch": "Passwords do not match",
+      "password_too_short": "Password must be at least {min} characters",
+      "random_length_invalid": "Length must be between {min} and {max}",
+      "random_charset_required": "Select at least one character type",
+      "random_range_invalid": "Minimum must be less than or equal to maximum",
+      "sequence_increment_zero": "Increment cannot be zero",
+      "timestamp_format_empty": "Format is required"
     },
     "storage": {
       "quota_exceeded": "Storage quota exceeded. Please delete some data.",
-      "access_denied": "Storage access denied."
+      "access_denied": "Storage access denied.",
+      "not_found": "Data not found",
+      "save_failed": "Failed to save",
+      "load_failed": "Failed to load"
     },
     "wasm": {
-      "load_failed": "Failed to load extension. Please reload the page."
+      "load_failed": "Failed to load extension. Please reload the page.",
+      "init_failed": "Failed to initialize extension"
     },
     "auth": {
       "invalid_password": "Invalid password",
-      "locked_out": "Authentication locked. Try again in {seconds} seconds."
+      "locked_out": "Authentication locked. Try again in {seconds} seconds.",
+      "password_required": "Password is required",
+      "encryption_required": "Password required because encryption is enabled"
     },
     "import": {
       "parse_error": "Failed to parse file (line {line}): {message}",
       "validation_error": "Validation failed: {field} - {message}",
-      "unsupported_format": "Unsupported file format"
+      "unsupported_format": "Unsupported file format",
+      "empty_file": "File is empty",
+      "duplicate_name": "Dataset with the same name already exists: {name}"
+    },
+    "export": {
+      "no_datasets": "Select datasets to export",
+      "failed": "Export failed"
     },
     "fill": {
       "field_not_found": "Field not found: {selector}",
-      "no_mapping": "No mapping configured"
+      "no_mapping": "No mapping configured",
+      "no_dataset": "No dataset selected",
+      "dom_error": "DOM operation failed: {element}"
     },
     "page": {
       "not_supported": "Extension cannot be used on this page"
+    },
+    "migration": {
+      "unsupported_version": "Unsupported data version: {version}",
+      "failed": "Data migration failed",
+      "corrupted": "Data is corrupted"
     },
     "unexpected": "An unexpected error occurred. Check developer tools for details."
   },
@@ -92,7 +217,26 @@
     },
     "skip": "Skip",
     "next": "Next",
+    "back": "Back",
     "finish": "Get Started"
+  },
+  "import_export": {
+    "import_button": "Import",
+    "export_button": "Export",
+    "format_json": "JSON Format",
+    "format_csv": "CSV Format",
+    "select_file": "Select File",
+    "select_datasets": "Select datasets to export",
+    "select_all": "Select All",
+    "deselect_all": "Deselect All",
+    "option_exclude_sensitive": "Exclude passwords",
+    "option_include_mappings": "Include mappings",
+    "duplicate_action_title": "Handle Duplicates",
+    "duplicate_action_overwrite": "Overwrite",
+    "duplicate_action_skip": "Skip",
+    "duplicate_action_rename": "Rename",
+    "import_success": "Imported {count} datasets",
+    "export_success": "Export complete"
   },
   "common": {
     "save": "Save",
@@ -103,6 +247,28 @@
     "confirm": "Confirm",
     "loading": "Loading...",
     "success": "Success",
-    "error": "Error"
+    "error": "Error",
+    "yes": "Yes",
+    "no": "No",
+    "ok": "OK",
+    "back": "Back",
+    "next": "Next",
+    "done": "Done",
+    "search": "Search",
+    "filter": "Filter",
+    "sort": "Sort",
+    "refresh": "Refresh",
+    "retry": "Retry",
+    "required": "Required",
+    "optional": "Optional"
+  },
+  "a11y": {
+    "close_dialog": "Close dialog",
+    "expand_section": "Expand {section}",
+    "collapse_section": "Collapse {section}",
+    "loading_content": "Loading content",
+    "form_field_error": "{field} has an error",
+    "navigation_menu": "Navigation menu",
+    "main_content": "Main content"
   }
 }

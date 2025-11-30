@@ -3,73 +3,198 @@
     "dataset": {
       "create_button": "新規作成",
       "name_placeholder": "データセット名を入力",
+      "description_placeholder": "説明（任意）",
       "delete_confirm": "「{name}」を削除しますか？",
       "edit_button": "編集",
       "duplicate_button": "複製",
-      "copy_suffix": " - コピー"
+      "copy_suffix": " - コピー",
+      "import_suffix": " - インポート",
+      "field_add": "フィールドを追加",
+      "field_remove": "フィールドを削除",
+      "no_datasets": "データセットがありません",
+      "select_prompt": "データセットを選択",
+      "tags_placeholder": "タグを入力（Enterで追加）",
+      "search_placeholder": "データセットを検索",
+      "sort_name": "名前順",
+      "sort_updated": "更新日時順",
+      "sort_created": "作成日時順"
+    },
+    "field": {
+      "label_placeholder": "ラベルを入力",
+      "value_placeholder": "値を入力",
+      "type_text": "テキスト",
+      "type_email": "メール",
+      "type_password": "パスワード",
+      "type_number": "数値",
+      "type_tel": "電話番号",
+      "type_date": "日付",
+      "type_select": "選択",
+      "type_radio": "ラジオ",
+      "type_checkbox": "チェックボックス",
+      "type_textarea": "テキストエリア",
+      "value_static": "静的",
+      "value_dynamic": "動的",
+      "show_password": "表示",
+      "hide_password": "非表示"
+    },
+    "dynamic": {
+      "type_sequence": "シーケンス",
+      "type_random_string": "ランダム文字列",
+      "type_random_number": "ランダム数値",
+      "type_timestamp": "タイムスタンプ",
+      "type_uuid": "UUID",
+      "sequence_prefix": "プレフィックス",
+      "sequence_suffix": "サフィックス",
+      "sequence_start": "開始番号",
+      "sequence_increment": "増分",
+      "sequence_current": "現在値",
+      "sequence_reset": "リセット",
+      "random_length": "文字数",
+      "random_charset": "使用文字",
+      "charset_uppercase": "大文字",
+      "charset_lowercase": "小文字",
+      "charset_digits": "数字",
+      "charset_symbols": "記号",
+      "random_min": "最小値",
+      "random_max": "最大値",
+      "timestamp_format": "フォーマット",
+      "timestamp_format_hint": "例: YYYY-MM-DD, YYYY/MM/DD HH:mm:ss"
     },
     "mapping": {
       "title": "フィールドマッピング",
       "save_button": "マッピングを保存",
       "detected_fields": "検出されたフィールド",
       "dataset_fields": "データセットのフィールド",
-      "auto_suggest": "自動候補を適用"
+      "auto_suggest": "自動候補を適用",
+      "clear_mapping": "マッピングをクリア",
+      "confidence": "一致度",
+      "reason_name_match": "name属性が一致",
+      "reason_autocomplete_match": "autocomplete属性が一致",
+      "reason_label_match": "ラベルテキストが一致",
+      "reason_partial_match": "部分一致",
+      "reason_type_match": "タイプが一致",
+      "selector_css": "CSSセレクタ",
+      "selector_xpath": "XPath",
+      "selector_attributes": "属性ベース",
+      "url_pattern": "URLパターン",
+      "no_detected_fields": "検出されたフィールドがありません",
+      "unmapped": "未マッピング"
     },
     "fill": {
       "execute_button": "入力実行",
       "success": "{success}件入力、{skip}件スキップ",
-      "in_progress": "入力実行中..."
+      "in_progress": "入力実行中...",
+      "complete": "入力完了",
+      "no_mapping": "マッピングが設定されていません",
+      "quick_fill": "クイック入力"
     },
     "template": {
       "title": "テンプレート",
       "save_as": "テンプレートとして保存",
-      "create_from": "テンプレートから作成"
+      "create_from": "テンプレートから作成",
+      "preset_label": "プリセット",
+      "user_label": "ユーザー作成",
+      "preset_user_registration": "ユーザー登録フォーム",
+      "preset_login": "ログインフォーム",
+      "preset_contact": "お問い合わせフォーム"
     },
     "history": {
       "title": "入力履歴",
       "refill_button": "再入力",
-      "clear_all": "すべてクリア"
+      "clear_all": "すべてクリア",
+      "clear_confirm": "すべての履歴を削除しますか？",
+      "delete_confirm": "この履歴を削除しますか？",
+      "empty": "履歴がありません",
+      "url_mismatch_warning": "現在のURLが履歴のURLと一致しません。続行しますか？",
+      "details": "詳細",
+      "filled_at": "入力日時",
+      "used_dataset": "使用データセット"
     },
     "settings": {
       "title": "設定",
       "encryption": "暗号化",
+      "encryption_enabled": "データ暗号化を有効化",
       "master_password": "マスターパスワード",
+      "master_password_set": "設定する",
+      "master_password_change": "変更する",
+      "current_password": "現在のパスワード",
+      "new_password": "新しいパスワード",
+      "confirm_password": "パスワード確認",
       "delay": "入力間遅延 (ms)",
+      "delay_hint": "フィールド間の遅延時間（0で無効）",
       "language": "言語",
+      "language_ja": "日本語",
+      "language_en": "English",
       "show_hidden": "hidden フィールドを表示",
-      "history_limit": "履歴最大件数"
+      "history_limit": "履歴最大件数",
+      "auto_detect": "フィールド自動検出",
+      "save_success": "設定を保存しました",
+      "reset_data": "データをリセット",
+      "reset_confirm": "すべてのデータを削除します。この操作は取り消せません。続行しますか？"
+    },
+    "main": {
+      "current_url": "現在のURL",
+      "detected_count": "検出フィールド: {count}件",
+      "version": "バージョン {version}"
     }
   },
   "error": {
     "validation": {
       "name_required": "名前は必須です",
       "name_too_long": "名前は{max}文字以内で入力してください",
+      "name_whitespace_only": "名前に空白のみは使用できません",
       "fields_limit": "フィールドは{max}件までです",
       "label_required": "ラベルは必須です",
-      "label_too_long": "ラベルは{max}文字以内で入力してください"
+      "label_too_long": "ラベルは{max}文字以内で入力してください",
+      "password_mismatch": "パスワードが一致しません",
+      "password_too_short": "パスワードは{min}文字以上で入力してください",
+      "random_length_invalid": "文字数は{min}〜{max}の範囲で指定してください",
+      "random_charset_required": "使用する文字種を1つ以上選択してください",
+      "random_range_invalid": "最小値は最大値以下にしてください",
+      "sequence_increment_zero": "増分は0以外の値を指定してください",
+      "timestamp_format_empty": "フォーマットを入力してください"
     },
     "storage": {
       "quota_exceeded": "ストレージ容量が不足しています。不要なデータを削除してください。",
-      "access_denied": "ストレージへのアクセスが拒否されました。"
+      "access_denied": "ストレージへのアクセスが拒否されました。",
+      "not_found": "データが見つかりません",
+      "save_failed": "保存に失敗しました",
+      "load_failed": "読み込みに失敗しました"
     },
     "wasm": {
-      "load_failed": "拡張機能の読み込みに失敗しました。ページを再読み込みしてください。"
+      "load_failed": "拡張機能の読み込みに失敗しました。ページを再読み込みしてください。",
+      "init_failed": "拡張機能の初期化に失敗しました"
     },
     "auth": {
       "invalid_password": "パスワードが正しくありません",
-      "locked_out": "認証がロックされています。{seconds}秒後に再試行してください。"
+      "locked_out": "認証がロックされています。{seconds}秒後に再試行してください。",
+      "password_required": "パスワードを入力してください",
+      "encryption_required": "暗号化が有効なためパスワードが必要です"
     },
     "import": {
       "parse_error": "ファイルの解析に失敗しました（行{line}）: {message}",
       "validation_error": "データの検証に失敗しました: {field} - {message}",
-      "unsupported_format": "サポートされていないファイル形式です"
+      "unsupported_format": "サポートされていないファイル形式です",
+      "empty_file": "ファイルが空です",
+      "duplicate_name": "同じ名前のデータセットが既に存在します: {name}"
+    },
+    "export": {
+      "no_datasets": "エクスポートするデータセットを選択してください",
+      "failed": "エクスポートに失敗しました"
     },
     "fill": {
       "field_not_found": "フィールドが見つかりません: {selector}",
-      "no_mapping": "マッピングが設定されていません"
+      "no_mapping": "マッピングが設定されていません",
+      "no_dataset": "データセットが選択されていません",
+      "dom_error": "DOM操作に失敗しました: {element}"
     },
     "page": {
       "not_supported": "このページでは拡張機能を使用できません"
+    },
+    "migration": {
+      "unsupported_version": "サポートされていないデータバージョンです: {version}",
+      "failed": "データのマイグレーションに失敗しました",
+      "corrupted": "データが破損しています"
     },
     "unexpected": "予期せぬエラーが発生しました。開発者ツールで詳細を確認できます。"
   },
@@ -92,7 +217,26 @@
     },
     "skip": "スキップ",
     "next": "次へ",
+    "back": "戻る",
     "finish": "始める"
+  },
+  "import_export": {
+    "import_button": "インポート",
+    "export_button": "エクスポート",
+    "format_json": "JSON形式",
+    "format_csv": "CSV形式",
+    "select_file": "ファイルを選択",
+    "select_datasets": "エクスポートするデータセットを選択",
+    "select_all": "すべて選択",
+    "deselect_all": "選択解除",
+    "option_exclude_sensitive": "パスワードを除外",
+    "option_include_mappings": "マッピングを含める",
+    "duplicate_action_title": "重複の処理",
+    "duplicate_action_overwrite": "上書き",
+    "duplicate_action_skip": "スキップ",
+    "duplicate_action_rename": "リネーム",
+    "import_success": "{count}件のデータセットをインポートしました",
+    "export_success": "エクスポートが完了しました"
   },
   "common": {
     "save": "保存",
@@ -103,6 +247,28 @@
     "confirm": "確認",
     "loading": "読み込み中...",
     "success": "成功",
-    "error": "エラー"
+    "error": "エラー",
+    "yes": "はい",
+    "no": "いいえ",
+    "ok": "OK",
+    "back": "戻る",
+    "next": "次へ",
+    "done": "完了",
+    "search": "検索",
+    "filter": "フィルター",
+    "sort": "並び替え",
+    "refresh": "更新",
+    "retry": "再試行",
+    "required": "必須",
+    "optional": "任意"
+  },
+  "a11y": {
+    "close_dialog": "ダイアログを閉じる",
+    "expand_section": "{section}を展開",
+    "collapse_section": "{section}を折りたたむ",
+    "loading_content": "コンテンツを読み込み中",
+    "form_field_error": "{field}にエラーがあります",
+    "navigation_menu": "ナビゲーションメニュー",
+    "main_content": "メインコンテンツ"
   }
 }
