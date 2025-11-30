@@ -23,6 +23,7 @@ QA Form Filler は、QA業務におけるWebフォームへのテストデータ
 - **Rust/WASM活用**: ビジネスロジックの80%以上をRustで実装し、高性能かつ安全な処理を実現
 - **セキュリティ**: ローカル保存データはAES-256-GCMで暗号化、マスターパスワード保護オプション
 - **Manifest V3準拠**: 最新のChrome拡張機能仕様に対応
+- **後方互換性**: データマイグレーション機能により、バージョンアップ時もデータを安全に移行
 
 ---
 _Focus on patterns and purpose, not exhaustive feature lists_

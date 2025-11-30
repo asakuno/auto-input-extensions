@@ -442,7 +442,7 @@ Week 13: リリース準備
 
 **見積もり: 1.5日** | **前提: 5.x, 6.x完了** | **ブロッカー: 12.2**
 
-- [ ] 10.1 フィールド解析機能を実装
+- [x] 10.1 フィールド解析機能を実装
   - analyze_fields(elements_info_json)関数を実装（DetectedField配列をJSON返却）
   - フィールドタイプ分類ロジックを実装（classify_field_type関数）
   - 分類優先度: autocomplete属性 > type属性 > tag_name
@@ -450,7 +450,7 @@ Week 13: リリース準備
   - **テスト**: 各属性パターンでの分類テスト
   - _Requirements: 2.2, 2.3_
 
-- [ ] 10.2 入力処理機能を実装
+- [x] 10.2 入力処理機能を実装
   - process_fill(fill_data_json, detected_fields_json)関数を実装
   - FillInstruction構造体（selector, action, value, delay_ms）を定義
   - FillAction列挙型（set_value, set_checked, select_option, click_radio）を定義
@@ -459,7 +459,7 @@ Week 13: リリース準備
   - **テスト**: 各フィールドタイプへのFillInstruction生成テスト
   - _Requirements: 4.1, 4.6, 4.7, 4.8, 5.7_
 
-- [ ] 10.3 シーケンス状態更新情報の取得機能を実装
+- [x] 10.3 シーケンス状態更新情報の取得機能を実装
   - get_used_sequences()関数を実装
   - SequenceUpdate構造体（field_id, new_value）を定義
   - 入力処理で使用したシーケンスの新しい状態を返却
@@ -472,14 +472,14 @@ Week 13: リリース準備
 
 **見積もり: 2日** | **前提: 3.x, 8.x完了** | **ブロッカー: 12.3**
 
-- [ ] 11.1 ストレージ暗号化・復号機能を実装
+- [x] 11.1 ストレージ暗号化・復号機能を実装
   - prepare_for_storage(data_json)関数をエクスポート（暗号化済みJSON返却）
   - restore_from_storage(encrypted_json)関数をエクスポート（復号済みJSON返却）
   - 暗号化キーのWASMメモリ内保持
   - **テスト**: 暗号化→復号のラウンドトリップテスト
   - _Requirements: 7.1, 7.5_
 
-- [ ] 11.2 認証機能のエクスポート関数を実装
+- [x] 11.2 認証機能のエクスポート関数を実装
   - unlock(master_password)関数をエクスポート（Result<void, AuthError>）
   - lock()関数をエクスポート
   - is_unlocked()関数をエクスポート

@@ -23,6 +23,7 @@ Chrome Extension
 | ライブラリ | バージョン | 用途 |
 |-----------|----------|------|
 | wasm-bindgen | 0.2 | WASM-JS連携 |
+| wasm-bindgen-futures | 0.4 | WASM非同期処理 |
 | serde / serde_json | 1.0 | シリアライズ/デシリアライズ |
 | aes-gcm | 0.10 | AES-256-GCM暗号化 |
 | argon2 | 0.5 | パスワードハッシュ（Argon2id） |
@@ -30,6 +31,8 @@ Chrome Extension
 | chrono | 0.4 | 日時処理 |
 | csv | 1.3 | CSVパース |
 | regex | 1.10 | 正規表現 |
+| base64 | 0.22 | Base64エンコード/デコード |
+| once_cell | 1.19 | 遅延初期化 |
 | thiserror | 1.0 | エラー型定義 |
 
 ## Development Standards

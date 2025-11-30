@@ -33,6 +33,9 @@ csv = "1.3"
 regex = "1.10"
 once_cell = "1.19"
 
+# Encoding
+base64 = "0.22"
+
 # Error handling
 thiserror = "1.0"
 

@@ -51,6 +51,8 @@ pub mod crypto;      // 暗号化/復号
 pub mod mapping;     // マッピングエンジン
 pub mod generator;   // 動的値生成
 pub mod parser;      // インポート/エクスポート
+pub mod i18n;        // 国際化サポート
+pub mod migration;   // データマイグレーション
 ```
 
 ## Data Models (Core)
@@ -75,6 +77,10 @@ HistoryManager   // 履歴管理（件数制限・ページネーション）
 // バリデーション
 ValidationError  // バリデーションエラー列挙型
 Validate         // 検証トレイト（validate, is_valid）
+
+// マイグレーション
+MigrationService // バージョン間データ移行
+MigrationError   // マイグレーションエラー型
 ```
 
 ## Code Organization Principles
