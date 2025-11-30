@@ -28,6 +28,47 @@ let appData = null;
 // Last used dataset ID for quick fill
 let lastUsedDatasetId = null;
 
+// Error types for categorization
+const ErrorType = {
+  WASM_LOAD: 'wasm_load',
+  STORAGE: 'storage',
+  STORAGE_QUOTA: 'storage_quota',
+  CONTENT_SCRIPT: 'content_script',
+  DOM_OPERATION: 'dom_operation',
+  UNEXPECTED: 'unexpected'
+};
+
+/**
+ * Log error with context for debugging
+ * @param {string} errorType - Error type
+ * @param {Error|string} error - The error object or message
+ * @param {Object} context - Additional context information
+ */
+function logError(errorType, error, context = {}) {
+  const errorInfo = {
+    type: errorType,
+    message: error instanceof Error ? error.message : error,
+    stack: error instanceof Error ? error.stack : undefined,
+    context,
+    timestamp: new Date().toISOString()
+  };
+
+  console.error('[QA Form Filler] Service Worker Error:', errorInfo);
+}
+
+/**
+ * Check if error is a storage quota exceeded error
+ * @param {Error} error - The error to check
+ * @returns {boolean} True if quota exceeded
+ */
+function isQuotaExceededError(error) {
+  if (!error) return false;
+  const message = error.message || '';
+  return message.includes('QUOTA_BYTES') ||
+         message.includes('quota') ||
+         message.includes('QuotaExceededError');
+}
+
 /**
  * Initialize the WASM module
  */
@@ -59,16 +100,46 @@ async function loadStorage() {
 }
 
 /**
- * Save data to storage
+ * Save data to storage with error handling
+ * @param {Object} data - Data to save
+ * @returns {Promise} Resolves when data is saved
  */
 async function saveStorage(data) {
   return new Promise((resolve, reject) => {
     chrome.storage.local.set(data, () => {
       if (chrome.runtime.lastError) {
-        reject(new Error(chrome.runtime.lastError.message));
+        const error = new Error(chrome.runtime.lastError.message);
+
+        // Check for quota exceeded error
+        if (isQuotaExceededError(error)) {
+          logError(ErrorType.STORAGE_QUOTA, error, { dataKeys: Object.keys(data) });
+          reject(new Error('ストレージ容量が不足しています。不要なデータを削除してください。'));
+        } else {
+          logError(ErrorType.STORAGE, error, { dataKeys: Object.keys(data) });
+          reject(new Error('保存に失敗しました'));
+        }
       } else {
         resolve();
       }
+    });
+  });
+}
+
+/**
+ * Get current storage usage information
+ * @returns {Promise<Object>} Storage usage info
+ */
+async function getStorageInfo() {
+  return new Promise((resolve) => {
+    chrome.storage.local.getBytesInUse(null, (bytesInUse) => {
+      // chrome.storage.local has a 10MB limit
+      const maxBytes = 10 * 1024 * 1024; // 10MB
+      resolve({
+        bytesInUse,
+        maxBytes,
+        percentUsed: (bytesInUse / maxBytes * 100).toFixed(1),
+        remainingBytes: maxBytes - bytesInUse
+      });
     });
   });
 }
@@ -165,15 +236,22 @@ async function handleMessage(message, sender) {
     case 'detect_fields':
       // Forward to content script
       if (sender.tab?.id) {
+        // First ensure content script is injected
+        const injectionResult = await ensureContentScriptInjected(sender.tab.id);
+        if (!injectionResult.success) {
+          return { fields: [], error: injectionResult.error };
+        }
+
         try {
           const response = await chrome.tabs.sendMessage(sender.tab.id, { action: 'scan_fields' });
           return response;
         } catch (error) {
-          // Content script might not be injected
-          return { fields: [], error: 'Content script not available' };
+          const errorMsg = getContentScriptErrorMessage(error);
+          logError(ErrorType.CONTENT_SCRIPT, error, { action: 'detect_fields', tabId: sender.tab.id });
+          return { fields: [], error: errorMsg };
         }
       }
-      return { fields: [] };
+      return { fields: [], error: 'タブ情報が取得できません' };
 
     case 'fill_form':
       if (!sender.tab?.id) {
@@ -361,6 +439,16 @@ async function handleMessage(message, sender) {
     case 'get_version':
       return { version: wasmModule?.get_version?.() || 'unknown' };
 
+    // Storage info (Task 16.2)
+    case 'get_storage_info':
+      try {
+        const storageInfo = await getStorageInfo();
+        return { success: true, ...storageInfo };
+      } catch (error) {
+        logError(ErrorType.STORAGE, error, { action: 'get_storage_info' });
+        return { success: false, error: error.message };
+      }
+
     default:
       return { error: `Unknown action: ${message.action}` };
   }
@@ -501,16 +589,16 @@ function isAccessibleUrl(url) {
 }
 
 /**
- * Ensure content script is injected in the tab (Task 12.7)
+ * Ensure content script is injected in the tab (Task 12.7, Task 16.3)
  * @param {number} tabId - Tab ID
- * @returns {Promise<boolean>} Whether injection was successful
+ * @returns {Promise<{success: boolean, error?: string}>} Result with success status and optional error
  */
 async function ensureContentScriptInjected(tabId) {
   try {
     // First, try to ping the content script
     const response = await chrome.tabs.sendMessage(tabId, { action: 'ping' });
     if (response?.status === 'ok') {
-      return true;
+      return { success: true };
     }
   } catch (e) {
     // Content script not injected, need to inject it
@@ -518,17 +606,84 @@ async function ensureContentScriptInjected(tabId) {
   }
 
   try {
+    // Get tab info to check if it's accessible
+    const tab = await chrome.tabs.get(tabId);
+
+    // Check if the URL is accessible
+    if (!isAccessibleUrl(tab.url)) {
+      const errorMsg = getInaccessibleUrlMessage(tab.url);
+      logError(ErrorType.CONTENT_SCRIPT, errorMsg, { tabId, url: tab.url });
+      return { success: false, error: errorMsg };
+    }
+
     // Inject the content script dynamically
     await chrome.scripting.executeScript({
       target: { tabId },
       files: ['content/content.js']
     });
+
     console.log('[QA Form Filler] Content script injected successfully');
-    return true;
+
+    // Wait a bit for the script to initialize
+    await new Promise(resolve => setTimeout(resolve, 100));
+
+    return { success: true };
   } catch (error) {
-    console.error('[QA Form Filler] Failed to inject content script:', error);
-    return false;
+    const errorMsg = getContentScriptErrorMessage(error);
+    logError(ErrorType.CONTENT_SCRIPT, error, { tabId });
+    return { success: false, error: errorMsg };
   }
+}
+
+/**
+ * Get a user-friendly error message for content script injection failure
+ * @param {Error} error - The error that occurred
+ * @returns {string} User-friendly error message
+ */
+function getContentScriptErrorMessage(error) {
+  const message = error?.message || '';
+
+  if (message.includes('Cannot access')) {
+    return 'このページではスクリプトを実行できません';
+  }
+
+  if (message.includes('No tab with id')) {
+    return 'タブが見つかりません';
+  }
+
+  if (message.includes('Extension context invalidated')) {
+    return '拡張機能がリロードされました。ページを再読み込みしてください。';
+  }
+
+  return 'Content Scriptの注入に失敗しました';
+}
+
+/**
+ * Get a user-friendly message for inaccessible URLs
+ * @param {string} url - The URL that is inaccessible
+ * @returns {string} User-friendly message
+ */
+function getInaccessibleUrlMessage(url) {
+  if (!url) return 'このページでは拡張機能を使用できません';
+
+  if (url.startsWith('chrome://')) {
+    return 'Chrome内部ページでは拡張機能を使用できません';
+  }
+
+  if (url.startsWith('chrome-extension://')) {
+    return '拡張機能ページでは入力支援を使用できません';
+  }
+
+  if (url.startsWith('about:')) {
+    return 'このブラウザページでは拡張機能を使用できません';
+  }
+
+  if (url.startsWith('file://')) {
+    // file:// URLs can be accessible with permission
+    return 'ローカルファイルへのアクセス許可が必要です';
+  }
+
+  return 'このページでは拡張機能を使用できません';
 }
 
 /**
@@ -713,14 +868,46 @@ chrome.tabs.onUpdated.addListener(async (tabId, changeInfo, tab) => {
 });
 
 /**
- * Message listener
+ * Message listener with error handling
  */
 chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
-  handleMessage(message, sender).then(sendResponse);
+  handleMessage(message, sender)
+    .then(sendResponse)
+    .catch((error) => {
+      logError(ErrorType.UNEXPECTED, error, { action: message?.action });
+      sendResponse({ error: '予期せぬエラーが発生しました' });
+    });
   return true; // Keep channel open for async response
 });
 
+// =============================================================================
+// Global Error Handling (Task 16.5)
+// =============================================================================
+
+/**
+ * Handle uncaught errors in Service Worker
+ */
+self.addEventListener('error', (event) => {
+  logError(ErrorType.UNEXPECTED, event.error || event.message, {
+    filename: event.filename,
+    lineno: event.lineno,
+    colno: event.colno,
+    context: 'service_worker_error'
+  });
+});
+
+/**
+ * Handle unhandled promise rejections in Service Worker
+ */
+self.addEventListener('unhandledrejection', (event) => {
+  logError(ErrorType.UNEXPECTED, event.reason || 'Unhandled rejection', {
+    context: 'service_worker_unhandledrejection'
+  });
+});
+
 // Initialize WASM on service worker start
-initWasm().catch(console.error);
+initWasm().catch((error) => {
+  logError(ErrorType.WASM_LOAD, error, { context: 'service_worker_init' });
+});
 
 console.log('[QA Form Filler] Service Worker loaded');

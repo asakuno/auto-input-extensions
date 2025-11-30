@@ -25,35 +25,159 @@ let allDatasets = [];
 let currentSearchQuery = '';
 let currentSortOption = 'updated_at_desc';
 
+// Error types for categorization
+const ErrorType = {
+  WASM_LOAD: 'wasm_load',
+  STORAGE: 'storage',
+  CONTENT_SCRIPT: 'content_script',
+  DOM_OPERATION: 'dom_operation',
+  UNEXPECTED: 'unexpected'
+};
+
+// Error messages mapping (i18n keys)
+const ERROR_MESSAGES = {
+  [ErrorType.WASM_LOAD]: 'error.wasm.load_failed',
+  [ErrorType.STORAGE]: 'error.storage.access_denied',
+  [ErrorType.CONTENT_SCRIPT]: 'error.page.not_supported',
+  [ErrorType.DOM_OPERATION]: 'error.fill.dom_error',
+  [ErrorType.UNEXPECTED]: 'error.unexpected'
+};
+
+// Fallback error messages (when i18n is not available)
+const FALLBACK_ERROR_MESSAGES = {
+  [ErrorType.WASM_LOAD]: '拡張機能の読み込みに失敗しました。ページを再読み込みしてください。',
+  [ErrorType.STORAGE]: 'ストレージへのアクセスが拒否されました。',
+  [ErrorType.CONTENT_SCRIPT]: 'このページでは拡張機能を使用できません',
+  [ErrorType.DOM_OPERATION]: 'DOM操作に失敗しました',
+  [ErrorType.UNEXPECTED]: '予期せぬエラーが発生しました。開発者ツールで詳細を確認できます。'
+};
+
 /**
- * Initialize the WASM module
+ * Get localized error message
+ * @param {string} errorType - Error type from ErrorType enum
+ * @param {Object} params - Optional parameters for message interpolation
+ * @returns {string} Localized error message
  */
-async function initWasm() {
-  try {
-    // Import the WASM module
-    const wasm = await import('../wasm/popup_wasm.js');
-    await wasm.default();
-    wasmModule = wasm;
-    return true;
-  } catch (error) {
-    console.error('Failed to initialize WASM:', error);
-    return false;
+function getErrorMessage(errorType, params = {}) {
+  // Try to use i18n translation if WASM is available
+  const i18nKey = ERROR_MESSAGES[errorType] || ERROR_MESSAGES[ErrorType.UNEXPECTED];
+  const translated = translate(i18nKey, params);
+
+  // If translation returns the key itself, use fallback
+  if (translated === i18nKey) {
+    return FALLBACK_ERROR_MESSAGES[errorType] || FALLBACK_ERROR_MESSAGES[ErrorType.UNEXPECTED];
   }
+
+  return translated;
 }
 
 /**
- * Send a message to the Service Worker
+ * Log error with context for debugging
+ * @param {string} errorType - Error type from ErrorType enum
+ * @param {Error|string} error - The error object or message
+ * @param {Object} context - Additional context information
  */
-async function sendMessage(action, payload = {}) {
-  return new Promise((resolve, reject) => {
-    chrome.runtime.sendMessage({ action, ...payload }, (response) => {
-      if (chrome.runtime.lastError) {
-        reject(new Error(chrome.runtime.lastError.message));
-      } else {
-        resolve(response);
+function logError(errorType, error, context = {}) {
+  const errorInfo = {
+    type: errorType,
+    message: error instanceof Error ? error.message : error,
+    stack: error instanceof Error ? error.stack : undefined,
+    context,
+    timestamp: new Date().toISOString()
+  };
+
+  console.error('[QA Form Filler] Error:', errorInfo);
+
+  // Also log to console for user reference
+  console.warn('[QA Form Filler] エラーが発生しました。詳細は上記のエラー情報をご確認ください。');
+}
+
+/**
+ * Initialize the WASM module with retry logic
+ * @param {number} maxRetries - Maximum number of retry attempts
+ * @param {number} retryDelay - Delay between retries in ms
+ */
+async function initWasm(maxRetries = 3, retryDelay = 500) {
+  for (let attempt = 1; attempt <= maxRetries; attempt++) {
+    try {
+      // Import the WASM module
+      const wasm = await import('../wasm/popup_wasm.js');
+      await wasm.default();
+      wasmModule = wasm;
+      console.log('[QA Form Filler] WASM initialized successfully');
+      return true;
+    } catch (error) {
+      logError(ErrorType.WASM_LOAD, error, { attempt, maxRetries });
+
+      if (attempt < maxRetries) {
+        console.log(`[QA Form Filler] Retrying WASM initialization (${attempt}/${maxRetries})...`);
+        await new Promise(resolve => setTimeout(resolve, retryDelay));
       }
-    });
-  });
+    }
+  }
+
+  console.error('[QA Form Filler] Failed to initialize WASM after all retries');
+  return false;
+}
+
+/**
+ * Send a message to the Service Worker with error handling
+ * @param {string} action - The action to perform
+ * @param {Object} payload - Additional payload data
+ * @param {Object} options - Options for message sending
+ * @returns {Promise} Response from the service worker
+ */
+async function sendMessage(action, payload = {}, options = {}) {
+  const { timeout = 30000, retries = 1 } = options;
+
+  for (let attempt = 1; attempt <= retries; attempt++) {
+    try {
+      const response = await new Promise((resolve, reject) => {
+        // Set up timeout
+        const timeoutId = setTimeout(() => {
+          reject(new Error(`Request timeout after ${timeout}ms`));
+        }, timeout);
+
+        chrome.runtime.sendMessage({ action, ...payload }, (response) => {
+          clearTimeout(timeoutId);
+
+          if (chrome.runtime.lastError) {
+            reject(new Error(chrome.runtime.lastError.message));
+          } else if (response?.error) {
+            // Handle error responses from service worker
+            reject(new Error(response.error));
+          } else {
+            resolve(response);
+          }
+        });
+      });
+
+      return response;
+    } catch (error) {
+      // Check if it's a storage error
+      if (error.message.includes('QUOTA_BYTES') || error.message.includes('quota')) {
+        logError(ErrorType.STORAGE, error, { action });
+        throw new Error(getErrorMessage(ErrorType.STORAGE));
+      }
+
+      // Check if it's a content script error
+      if (error.message.includes('Could not establish connection') ||
+          error.message.includes('Receiving end does not exist')) {
+        logError(ErrorType.CONTENT_SCRIPT, error, { action });
+        throw new Error(getErrorMessage(ErrorType.CONTENT_SCRIPT));
+      }
+
+      // Log and retry if applicable
+      if (attempt < retries) {
+        console.log(`[QA Form Filler] Retrying message (${attempt}/${retries})...`);
+        await new Promise(resolve => setTimeout(resolve, 500));
+        continue;
+      }
+
+      logError(ErrorType.UNEXPECTED, error, { action, payload });
+      throw error;
+    }
+  }
 }
 
 /**
@@ -159,13 +283,28 @@ function showContent() {
 }
 
 /**
- * Show error
+ * Show error with optional error type for localized messaging
+ * @param {string} message - Error message or error type
+ * @param {Object} options - Additional options
  */
-function showError(message) {
+function showError(message, options = {}) {
+  const { errorType = null, params = {} } = options;
+
   document.getElementById('loading').classList.add('hidden');
   document.getElementById('content').classList.add('hidden');
   document.getElementById('error-container').classList.remove('hidden');
-  document.getElementById('error-message').textContent = message;
+
+  // Get localized message if error type is provided
+  const displayMessage = errorType
+    ? getErrorMessage(errorType, params)
+    : message;
+
+  document.getElementById('error-message').textContent = displayMessage;
+
+  // Log for debugging
+  if (errorType) {
+    console.error('[QA Form Filler] Showing error:', { errorType, message: displayMessage });
+  }
 }
 
 /**
@@ -346,19 +485,27 @@ function setupEventListeners() {
 }
 
 /**
- * Main initialization
+ * Main initialization with comprehensive error handling
  */
 async function init() {
   showLoading();
-  setupEventListeners();
-  setupModalEventListeners();
-  setupAdditionalEventListeners();
 
-  // Initialize WASM
+  // Setup global error handlers first (Task 16.5)
+  setupGlobalErrorHandlers();
+
+  try {
+    setupEventListeners();
+    setupModalEventListeners();
+    setupAdditionalEventListeners();
+  } catch (error) {
+    logError(ErrorType.UNEXPECTED, error, { phase: 'event_listeners' });
+  }
+
+  // Initialize WASM with retry
   const wasmLoaded = await initWasm();
 
   if (!wasmLoaded) {
-    showError('拡張機能の読み込みに失敗しました。ページを再読み込みしてください。');
+    showError(null, { errorType: ErrorType.WASM_LOAD });
     return;
   }
 
@@ -367,7 +514,8 @@ async function init() {
     const version = wasmModule.get_version();
     document.getElementById('version').textContent = `v${version}`;
   } catch (e) {
-    console.warn('Could not get version:', e);
+    logError(ErrorType.WASM_LOAD, e, { phase: 'get_version' });
+    document.getElementById('version').textContent = 'v?.?.?';
   }
 
   // Get current URL
@@ -375,27 +523,32 @@ async function init() {
     const url = await getCurrentTabUrl();
     document.getElementById('current-url').textContent = url || '(不明)';
   } catch (e) {
+    logError(ErrorType.UNEXPECTED, e, { phase: 'get_current_url' });
     document.getElementById('current-url').textContent = '(取得失敗)';
   }
 
-  // Load datasets
+  // Load datasets with error handling
   try {
     const response = await sendMessage('get_datasets');
     allDatasets = response?.datasets || [];
     applySearchAndSort();
   } catch (error) {
-    console.error('Failed to load datasets:', error);
+    logError(ErrorType.STORAGE, error, { phase: 'load_datasets' });
     allDatasets = [];
     renderDatasetList([]);
+    // Show a non-blocking error notification
+    showResult(false, getErrorMessage(ErrorType.STORAGE));
   }
 
-  // Detect fields
+  // Detect fields with error handling
   try {
     const response = await sendMessage('detect_fields');
     document.getElementById('detected-fields-count').textContent =
       response?.fields?.length || 0;
   } catch (error) {
-    console.error('Failed to detect fields:', error);
+    logError(ErrorType.CONTENT_SCRIPT, error, { phase: 'detect_fields' });
+    document.getElementById('detected-fields-count').textContent = '0';
+    // Don't show error for field detection - page might just not have a content script
   }
 
   showContent();
@@ -1734,6 +1887,76 @@ function setupAdditionalEventListeners() {
   // Password modal
   document.getElementById('password-cancel')?.addEventListener('click', closePasswordModal);
   document.getElementById('password-submit')?.addEventListener('click', submitPassword);
+}
+
+// =============================================================================
+// Global Error Handling (Task 16.5)
+// =============================================================================
+
+/**
+ * Setup global error handlers for unexpected errors
+ */
+function setupGlobalErrorHandlers() {
+  // Handle uncaught exceptions
+  window.addEventListener('error', (event) => {
+    logError(ErrorType.UNEXPECTED, event.error || event.message, {
+      filename: event.filename,
+      lineno: event.lineno,
+      colno: event.colno
+    });
+
+    // Don't show error UI for recoverable errors
+    console.warn('[QA Form Filler] Uncaught error occurred. Check console for details.');
+
+    // Prevent default browser error handling (but still log)
+    event.preventDefault();
+  });
+
+  // Handle unhandled promise rejections
+  window.addEventListener('unhandledrejection', (event) => {
+    logError(ErrorType.UNEXPECTED, event.reason || 'Unhandled promise rejection', {
+      type: 'unhandledrejection'
+    });
+
+    console.warn('[QA Form Filler] Unhandled promise rejection. Check console for details.');
+
+    // Prevent default browser error handling
+    event.preventDefault();
+  });
+
+  console.log('[QA Form Filler] Global error handlers initialized');
+}
+
+/**
+ * Safely execute an async function with error handling
+ * @param {Function} fn - The async function to execute
+ * @param {string} context - Context description for error logging
+ * @param {any} defaultValue - Default value to return on error
+ * @returns {Promise<any>} Result of the function or default value
+ */
+async function safeExecute(fn, context, defaultValue = null) {
+  try {
+    return await fn();
+  } catch (error) {
+    logError(ErrorType.UNEXPECTED, error, { context });
+    return defaultValue;
+  }
+}
+
+/**
+ * Safely execute a synchronous function with error handling
+ * @param {Function} fn - The function to execute
+ * @param {string} context - Context description for error logging
+ * @param {any} defaultValue - Default value to return on error
+ * @returns {any} Result of the function or default value
+ */
+function safeExecuteSync(fn, context, defaultValue = null) {
+  try {
+    return fn();
+  } catch (error) {
+    logError(ErrorType.UNEXPECTED, error, { context });
+    return defaultValue;
+  }
 }
 
 // Start initialization when DOM is ready

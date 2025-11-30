@@ -19,6 +19,52 @@
 let wasmModule = null;
 let isInitialized = false;
 
+// Error types for categorization (Task 16.4)
+const ErrorType = {
+  WASM_LOAD: 'wasm_load',
+  DOM_OPERATION: 'dom_operation',
+  ELEMENT_NOT_FOUND: 'element_not_found',
+  VALUE_SET_FAILED: 'value_set_failed',
+  UNEXPECTED: 'unexpected'
+};
+
+/**
+ * Log error with context for debugging
+ * @param {string} errorType - Error type
+ * @param {Error|string} error - The error object or message
+ * @param {Object} context - Additional context information
+ */
+function logError(errorType, error, context = {}) {
+  const errorInfo = {
+    type: errorType,
+    message: error instanceof Error ? error.message : error,
+    stack: error instanceof Error ? error.stack : undefined,
+    context,
+    timestamp: new Date().toISOString()
+  };
+
+  console.error('[QA Form Filler] Content Script Error:', errorInfo);
+}
+
+/**
+ * Get user-friendly error message for DOM operation errors
+ * @param {string} errorType - The error type
+ * @param {Object} context - Additional context (e.g., selector)
+ * @returns {string} User-friendly error message
+ */
+function getDOMErrorMessage(errorType, context = {}) {
+  switch (errorType) {
+    case ErrorType.ELEMENT_NOT_FOUND:
+      return `要素が見つかりません: ${context.selector || '不明'}`;
+    case ErrorType.VALUE_SET_FAILED:
+      return `値の設定に失敗しました: ${context.element || '不明'}`;
+    case ErrorType.DOM_OPERATION:
+      return `DOM操作に失敗しました: ${context.message || '不明なエラー'}`;
+    default:
+      return '予期せぬエラーが発生しました';
+  }
+}
+
 /**
  * Initialize the WASM module
  */
@@ -200,16 +246,58 @@ function dispatchEvents(element, value) {
 }
 
 /**
- * Fill a single field
+ * Fill a single field with comprehensive error handling (Task 16.4)
+ * @param {Object} instruction - Fill instruction with selector, value, and action
+ * @param {number} delayMs - Optional delay before filling
+ * @returns {Object} Result with success status and details
  */
 async function fillField(instruction, delayMs = 0) {
   const { selector, value, action } = instruction;
 
+  // Validate instruction
+  if (!selector) {
+    logError(ErrorType.DOM_OPERATION, 'Selector is required', { instruction });
+    return { success: false, reason: 'セレクタが指定されていません', errorType: ErrorType.DOM_OPERATION };
+  }
+
   try {
+    // Try to find the element
     const element = document.querySelector(selector);
 
     if (!element) {
-      return { success: false, reason: 'Element not found' };
+      logError(ErrorType.ELEMENT_NOT_FOUND, 'Element not found', { selector });
+      return {
+        success: false,
+        reason: getDOMErrorMessage(ErrorType.ELEMENT_NOT_FOUND, { selector }),
+        errorType: ErrorType.ELEMENT_NOT_FOUND,
+        selector
+      };
+    }
+
+    // Check if element is still connected to DOM (might have been removed)
+    if (!element.isConnected) {
+      logError(ErrorType.ELEMENT_NOT_FOUND, 'Element is no longer in DOM', { selector });
+      return {
+        success: false,
+        reason: '要素がDOMから削除されています',
+        errorType: ErrorType.ELEMENT_NOT_FOUND,
+        selector
+      };
+    }
+
+    // Check if element is disabled
+    if (element.disabled) {
+      return {
+        success: false,
+        reason: '要素が無効化されています',
+        errorType: ErrorType.DOM_OPERATION,
+        selector
+      };
+    }
+
+    // Check if element is hidden (optionally skip)
+    if (isElementHidden(element) && element.type !== 'hidden') {
+      console.warn(`[QA Form Filler] Element is hidden but attempting to fill: ${selector}`);
     }
 
     // Add delay if specified
@@ -217,16 +305,44 @@ async function fillField(instruction, delayMs = 0) {
       await new Promise(resolve => setTimeout(resolve, delayMs));
     }
 
+    // Execute the action
     switch (action) {
       case 'set_value':
-        dispatchEvents(element, value);
+        try {
+          dispatchEvents(element, value);
+        } catch (e) {
+          logError(ErrorType.VALUE_SET_FAILED, e, { selector, value, action });
+          return {
+            success: false,
+            reason: getDOMErrorMessage(ErrorType.VALUE_SET_FAILED, { element: selector }),
+            errorType: ErrorType.VALUE_SET_FAILED
+          };
+        }
         break;
 
       case 'set_checked':
-        dispatchEvents(element, value);
+        try {
+          dispatchEvents(element, value);
+        } catch (e) {
+          logError(ErrorType.VALUE_SET_FAILED, e, { selector, value, action });
+          return {
+            success: false,
+            reason: 'チェックボックスの設定に失敗しました',
+            errorType: ErrorType.VALUE_SET_FAILED
+          };
+        }
         break;
 
       case 'select_option':
+        // Verify it's a select element
+        if (element.tagName !== 'SELECT') {
+          return {
+            success: false,
+            reason: '要素がselect要素ではありません',
+            errorType: ErrorType.DOM_OPERATION
+          };
+        }
+
         // Try to find option by value or text
         let found = false;
         for (const option of element.options) {
@@ -239,12 +355,24 @@ async function fillField(instruction, delayMs = 0) {
         if (found) {
           element.dispatchEvent(new Event('change', { bubbles: true }));
         } else {
-          return { success: false, reason: 'Option not found' };
+          return {
+            success: false,
+            reason: `選択肢が見つかりません: ${value}`,
+            errorType: ErrorType.ELEMENT_NOT_FOUND
+          };
         }
         break;
 
       case 'click_radio':
-        const radioGroup = document.querySelectorAll(`input[type="radio"][name="${element.name}"]`);
+        if (!element.name) {
+          return {
+            success: false,
+            reason: 'ラジオボタンのname属性がありません',
+            errorType: ErrorType.DOM_OPERATION
+          };
+        }
+
+        const radioGroup = document.querySelectorAll(`input[type="radio"][name="${CSS.escape(element.name)}"]`);
         let radioFound = false;
         for (const radio of radioGroup) {
           if (radio.value === value) {
@@ -255,31 +383,55 @@ async function fillField(instruction, delayMs = 0) {
           }
         }
         if (!radioFound) {
-          return { success: false, reason: 'Radio option not found' };
+          return {
+            success: false,
+            reason: `ラジオオプションが見つかりません: ${value}`,
+            errorType: ErrorType.ELEMENT_NOT_FOUND
+          };
         }
         break;
 
       default:
-        return { success: false, reason: `Unknown action: ${action}` };
+        return {
+          success: false,
+          reason: `不明なアクション: ${action}`,
+          errorType: ErrorType.DOM_OPERATION
+        };
     }
 
     return { success: true };
   } catch (error) {
-    console.error('[QA Form Filler] Fill error:', error);
-    return { success: false, reason: error.message };
+    logError(ErrorType.UNEXPECTED, error, { selector, value, action });
+    return {
+      success: false,
+      reason: error.message || '予期せぬエラーが発生しました',
+      errorType: ErrorType.UNEXPECTED
+    };
   }
 }
 
 /**
- * Fill multiple fields
+ * Fill multiple fields with comprehensive error tracking (Task 16.4)
  * @param {Array} instructions - Fill instructions
  * @param {number} defaultDelayMs - Default delay between fields (0 for maximum speed)
- * @returns {Object} Fill result with success/skip counts and results array
+ * @returns {Object} Fill result with success/skip counts, results array, and error summary
  */
 async function fillForm(instructions, defaultDelayMs = 0) {
   let successCount = 0;
   let skipCount = 0;
   const results = [];
+  const errors = [];
+
+  // Validate instructions array
+  if (!Array.isArray(instructions) || instructions.length === 0) {
+    logError(ErrorType.DOM_OPERATION, 'No instructions provided');
+    return {
+      successCount: 0,
+      skipCount: 0,
+      results: [],
+      errors: [{ type: ErrorType.DOM_OPERATION, message: '入力指示がありません' }]
+    };
+  }
 
   for (let i = 0; i < instructions.length; i++) {
     const instruction = instructions[i];
@@ -289,24 +441,51 @@ async function fillForm(instructions, defaultDelayMs = 0) {
       await new Promise(resolve => setTimeout(resolve, defaultDelayMs));
     }
 
-    const result = await fillField(instruction, 0); // Individual delay already applied above
-    results.push({
+    const result = await fillField(instruction, 0);
+    const resultEntry = {
+      index: i,
       selector: instruction.selector,
       field_id: instruction.field_id,
       field_label: instruction.field_label,
       value: instruction.value,
       ...result
-    });
+    };
+
+    results.push(resultEntry);
 
     if (result.success) {
       successCount++;
     } else {
       skipCount++;
+      // Collect error information
+      errors.push({
+        index: i,
+        selector: instruction.selector,
+        field_label: instruction.field_label,
+        errorType: result.errorType || ErrorType.UNEXPECTED,
+        reason: result.reason
+      });
       console.warn(`[QA Form Filler] Skipped field ${instruction.selector}: ${result.reason}`);
     }
   }
 
-  return { successCount, skipCount, results };
+  // Create summary
+  const summary = {
+    total: instructions.length,
+    successCount,
+    skipCount,
+    successRate: instructions.length > 0
+      ? ((successCount / instructions.length) * 100).toFixed(1)
+      : '0'
+  };
+
+  return {
+    successCount,
+    skipCount,
+    results,
+    errors,
+    summary
+  };
 }
 
 /**
@@ -472,7 +651,40 @@ async function executeFillWithWasm(fillData, defaultDelayMs = 0) {
   };
 }
 
+// =============================================================================
+// Global Error Handling (Task 16.5)
+// =============================================================================
+
+/**
+ * Setup global error handlers in content script context
+ */
+function setupGlobalErrorHandlers() {
+  // Handle uncaught errors
+  window.addEventListener('error', (event) => {
+    // Only log errors that originate from our extension
+    if (event.filename && event.filename.includes('chrome-extension://')) {
+      logError(ErrorType.UNEXPECTED, event.error || event.message, {
+        filename: event.filename,
+        lineno: event.lineno,
+        colno: event.colno,
+        context: 'content_script_error'
+      });
+    }
+  });
+
+  // Handle unhandled promise rejections
+  window.addEventListener('unhandledrejection', (event) => {
+    // Log all unhandled rejections from our code
+    logError(ErrorType.UNEXPECTED, event.reason || 'Unhandled rejection', {
+      context: 'content_script_unhandledrejection'
+    });
+  });
+}
+
 // Initialize on load
-initWasm().catch(console.error);
+setupGlobalErrorHandlers();
+initWasm().catch((error) => {
+  logError(ErrorType.WASM_LOAD, error, { context: 'content_script_init' });
+});
 
 console.log('[QA Form Filler] Content Script loaded');
