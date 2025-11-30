@@ -71,23 +71,36 @@ Chrome Extension
 
 - Rust (stable)
 - wasm-pack
-- Node.js (webpack/esbuild連携用)
+- Node.js (Playwright E2E テスト用)
 - Chrome バージョン 110以上
 
 ### Common Commands
 
 ```bash
-# Run tests (Docker-based)
-make test
+# ビルド
+make build        # Docker経由でWASMモジュールをビルド
+make build-local  # ローカル環境でビルド
+make dev          # 開発モード（最適化なし、高速ビルド）
 
-# Build WASM modules
-wasm-pack build --target web rust/popup-wasm
-wasm-pack build --target web rust/content-wasm
-wasm-pack build --target web rust/worker-wasm
+# テスト
+make test         # Rustユニットテスト（Docker経由）
+make test-local   # Rustユニットテスト（ローカル）
+make e2e          # E2Eテスト（Playwright）
+make e2e-ui       # E2EテストUIモード（デバッグ用）
 
-# Full build
-./scripts/build.sh
+# コード品質
+make lint         # Clippy静的解析
+make fmt          # rustfmtフォーマット
+make check        # フォーマット・lint・テスト一括実行
 ```
+
+### E2E Testing (Playwright)
+
+- **設定ファイル**: `playwright.config.ts`
+- **テストディレクトリ**: `e2e/`
+- **実行方法**: `make e2e` または `npx playwright test`
+- **UIモード**: `make e2e-ui` でブラウザでテストを確認可能
+- **フィクスチャ**: `e2e/fixtures/` にテスト用HTMLページを配置
 
 ## Key Technical Decisions
 

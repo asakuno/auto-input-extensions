@@ -32,7 +32,14 @@
 ### Build Scripts
 **Location**: `/scripts/`
 **Purpose**: ビルド・デプロイ用スクリプト
-**Example**: `build.sh`
+**Example**: `build.sh`, `test.sh`
+
+### E2E Tests
+**Location**: `/e2e/`
+**Purpose**: Playwrightによるエンドツーエンドテスト
+**Example**:
+- `e2e/*.spec.ts`: テストファイル
+- `e2e/fixtures/`: テスト用HTMLページ
 
 ## Naming Conventions
 
