@@ -487,21 +487,21 @@ Week 13: リリース準備
   - **テスト**: ロック・アンロック・ロックアウトのテスト
   - _Requirements: 7.2, 7.3_
 
-- [ ] 11.3 データセット永続化機能を実装
+- [x] 11.3 データセット永続化機能を実装
   - save_dataset(dataset_json)関数をエクスポート（暗号化を含む）
   - delete_dataset(dataset_id)関数をエクスポート
   - get_fill_data(dataset_id, mapping_id)関数をエクスポート（FillData JSON返却）
   - **テスト**: CRUD操作のテスト
   - _Requirements: 1.8, 1.5_
 
-- [ ] 11.4 シーケンス状態管理機能を実装
+- [x] 11.4 シーケンス状態管理機能を実装
   - update_sequence_states(updates_json)関数をエクスポート（SequenceUpdate配列受け取り）
   - reset_sequence(field_id, start_value)関数をエクスポート
   - persist_sequence_states()関数をエクスポート（ストレージ保存）
   - **テスト**: シーケンス状態の更新・リセット・永続化テスト
   - _Requirements: 5.2, 5.8_
 
-- [ ] 11.5 履歴管理機能を実装
+- [x] 11.5 履歴管理機能を実装
   - add_history_entry(entry_json)関数を実装
   - 上限チェックと古いエントリ自動削除（history_max_count超過時）を含む
   - get_history(limit, offset)関数を実装（ページネーション対応）
@@ -510,14 +510,14 @@ Week 13: リリース準備
   - **テスト**: 履歴追加、上限削除、取得、削除のテスト
   - _Requirements: 14.1, 14.5, 14.6_
 
-- [ ] 11.6 プリセットテンプレート機能を実装
+- [x] 11.6 プリセットテンプレート機能を実装
   - プリセットテンプレートを定義（ユーザー登録用、ログイン用、問い合わせ用）
   - get_preset_templates()関数をエクスポート（DataSet配列JSON返却）
   - initialize_with_presets()関数をエクスポート（初回起動時呼び出し）
   - **テスト**: プリセットテンプレートの内容検証テスト
   - _Requirements: 10.5_
 
-- [ ] 11.7 マイグレーション実行機能を実装
+- [x] 11.7 マイグレーション実行機能を実装
   - migrate_storage_if_needed(stored_json)関数をエクスポート
   - core::migrationモジュールを呼び出し
   - **テスト**: マイグレーション実行テスト
