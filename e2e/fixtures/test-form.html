@@ -1,0 +1,190 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Test Form - QA Form Filler</title>
+  <style>
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+      max-width: 600px;
+      margin: 40px auto;
+      padding: 20px;
+    }
+    h1 { color: #333; }
+    .form-group {
+      margin-bottom: 16px;
+    }
+    label {
+      display: block;
+      margin-bottom: 4px;
+      font-weight: 500;
+    }
+    input, select, textarea {
+      width: 100%;
+      padding: 8px;
+      border: 1px solid #ccc;
+      border-radius: 4px;
+      font-size: 14px;
+    }
+    input[type="checkbox"], input[type="radio"] {
+      width: auto;
+      margin-right: 8px;
+    }
+    button {
+      padding: 12px 24px;
+      background-color: #4a90d9;
+      color: white;
+      border: none;
+      border-radius: 4px;
+      cursor: pointer;
+      font-size: 16px;
+    }
+    button:hover {
+      background-color: #3a7bc8;
+    }
+    .radio-group, .checkbox-group {
+      display: flex;
+      gap: 16px;
+    }
+    .result {
+      margin-top: 20px;
+      padding: 16px;
+      background-color: #f5f5f5;
+      border-radius: 4px;
+    }
+  </style>
+</head>
+<body>
+  <h1>テストフォーム</h1>
+  <p>QA Form Filler のテスト用フォームです。</p>
+
+  <form id="test-form">
+    <!-- Text inputs -->
+    <div class="form-group">
+      <label for="username">ユーザー名</label>
+      <input type="text" id="username" name="username" placeholder="ユーザー名を入力" autocomplete="username">
+    </div>
+
+    <div class="form-group">
+      <label for="email">メールアドレス</label>
+      <input type="email" id="email" name="email" placeholder="example@email.com" autocomplete="email">
+    </div>
+
+    <div class="form-group">
+      <label for="password">パスワード</label>
+      <input type="password" id="password" name="password" placeholder="パスワードを入力" autocomplete="new-password">
+    </div>
+
+    <div class="form-group">
+      <label for="phone">電話番号</label>
+      <input type="tel" id="phone" name="phone" placeholder="090-1234-5678" autocomplete="tel">
+    </div>
+
+    <div class="form-group">
+      <label for="birthday">生年月日</label>
+      <input type="date" id="birthday" name="birthday" autocomplete="bday">
+    </div>
+
+    <div class="form-group">
+      <label for="age">年齢</label>
+      <input type="number" id="age" name="age" min="0" max="150" placeholder="20">
+    </div>
+
+    <!-- Select -->
+    <div class="form-group">
+      <label for="country">国</label>
+      <select id="country" name="country" autocomplete="country">
+        <option value="">選択してください</option>
+        <option value="jp">日本</option>
+        <option value="us">アメリカ</option>
+        <option value="uk">イギリス</option>
+        <option value="other">その他</option>
+      </select>
+    </div>
+
+    <!-- Radio buttons -->
+    <div class="form-group">
+      <label>性別</label>
+      <div class="radio-group">
+        <label>
+          <input type="radio" name="gender" value="male"> 男性
+        </label>
+        <label>
+          <input type="radio" name="gender" value="female"> 女性
+        </label>
+        <label>
+          <input type="radio" name="gender" value="other"> その他
+        </label>
+      </div>
+    </div>
+
+    <!-- Checkboxes -->
+    <div class="form-group">
+      <label>興味のある分野</label>
+      <div class="checkbox-group">
+        <label>
+          <input type="checkbox" name="interests" value="tech"> テクノロジー
+        </label>
+        <label>
+          <input type="checkbox" name="interests" value="design"> デザイン
+        </label>
+        <label>
+          <input type="checkbox" name="interests" value="business"> ビジネス
+        </label>
+      </div>
+    </div>
+
+    <div class="form-group">
+      <label>
+        <input type="checkbox" id="newsletter" name="newsletter" value="on">
+        ニュースレターを購読する
+      </label>
+    </div>
+
+    <div class="form-group">
+      <label>
+        <input type="checkbox" id="terms" name="terms" value="on" required>
+        利用規約に同意する
+      </label>
+    </div>
+
+    <!-- Textarea -->
+    <div class="form-group">
+      <label for="message">メッセージ</label>
+      <textarea id="message" name="message" rows="4" placeholder="メッセージを入力"></textarea>
+    </div>
+
+    <!-- Hidden field -->
+    <input type="hidden" name="source" value="test-page">
+
+    <button type="submit">送信</button>
+  </form>
+
+  <div class="result" id="result" style="display: none;">
+    <h3>送信されたデータ:</h3>
+    <pre id="result-data"></pre>
+  </div>
+
+  <script>
+    document.getElementById('test-form').addEventListener('submit', function(e) {
+      e.preventDefault();
+      const formData = new FormData(this);
+      const data = {};
+      for (const [key, value] of formData.entries()) {
+        if (data[key]) {
+          if (Array.isArray(data[key])) {
+            data[key].push(value);
+          } else {
+            data[key] = [data[key], value];
+          }
+        } else {
+          data[key] = value;
+        }
+      }
+      document.getElementById('result').style.display = 'block';
+      document.getElementById('result-data').textContent = JSON.stringify(data, null, 2);
+    });
+  </script>
+</body>
+</html>

@@ -1,0 +1,14 @@
+{
+  "extension_name": {
+    "message": "QA Form Filler"
+  },
+  "extension_description": {
+    "message": "QA業務のフォーム入力を効率化する拡張機能"
+  },
+  "command_fill_form": {
+    "message": "フォームに一括入力"
+  },
+  "command_open_mapping": {
+    "message": "マッピング画面を開く"
+  }
+}

@@ -1,0 +1,14 @@
+{
+  "extension_name": {
+    "message": "QA Form Filler"
+  },
+  "extension_description": {
+    "message": "Chrome extension to streamline form filling for QA tasks"
+  },
+  "command_fill_form": {
+    "message": "Fill form"
+  },
+  "command_open_mapping": {
+    "message": "Open mapping"
+  }
+}

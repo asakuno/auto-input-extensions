@@ -1,0 +1,108 @@
+{
+  "popup": {
+    "dataset": {
+      "create_button": "新規作成",
+      "name_placeholder": "データセット名を入力",
+      "delete_confirm": "「{name}」を削除しますか？",
+      "edit_button": "編集",
+      "duplicate_button": "複製",
+      "copy_suffix": " - コピー"
+    },
+    "mapping": {
+      "title": "フィールドマッピング",
+      "save_button": "マッピングを保存",
+      "detected_fields": "検出されたフィールド",
+      "dataset_fields": "データセットのフィールド",
+      "auto_suggest": "自動候補を適用"
+    },
+    "fill": {
+      "execute_button": "入力実行",
+      "success": "{success}件入力、{skip}件スキップ",
+      "in_progress": "入力実行中..."
+    },
+    "template": {
+      "title": "テンプレート",
+      "save_as": "テンプレートとして保存",
+      "create_from": "テンプレートから作成"
+    },
+    "history": {
+      "title": "入力履歴",
+      "refill_button": "再入力",
+      "clear_all": "すべてクリア"
+    },
+    "settings": {
+      "title": "設定",
+      "encryption": "暗号化",
+      "master_password": "マスターパスワード",
+      "delay": "入力間遅延 (ms)",
+      "language": "言語",
+      "show_hidden": "hidden フィールドを表示",
+      "history_limit": "履歴最大件数"
+    }
+  },
+  "error": {
+    "validation": {
+      "name_required": "名前は必須です",
+      "name_too_long": "名前は{max}文字以内で入力してください",
+      "fields_limit": "フィールドは{max}件までです",
+      "label_required": "ラベルは必須です",
+      "label_too_long": "ラベルは{max}文字以内で入力してください"
+    },
+    "storage": {
+      "quota_exceeded": "ストレージ容量が不足しています。不要なデータを削除してください。",
+      "access_denied": "ストレージへのアクセスが拒否されました。"
+    },
+    "wasm": {
+      "load_failed": "拡張機能の読み込みに失敗しました。ページを再読み込みしてください。"
+    },
+    "auth": {
+      "invalid_password": "パスワードが正しくありません",
+      "locked_out": "認証がロックされています。{seconds}秒後に再試行してください。"
+    },
+    "import": {
+      "parse_error": "ファイルの解析に失敗しました（行{line}）: {message}",
+      "validation_error": "データの検証に失敗しました: {field} - {message}",
+      "unsupported_format": "サポートされていないファイル形式です"
+    },
+    "fill": {
+      "field_not_found": "フィールドが見つかりません: {selector}",
+      "no_mapping": "マッピングが設定されていません"
+    },
+    "page": {
+      "not_supported": "このページでは拡張機能を使用できません"
+    },
+    "unexpected": "予期せぬエラーが発生しました。開発者ツールで詳細を確認できます。"
+  },
+  "onboarding": {
+    "welcome": {
+      "title": "QA Form Fillerへようこそ",
+      "description": "フォーム入力を効率化する拡張機能です"
+    },
+    "step1": {
+      "title": "データセットを作成",
+      "description": "テストに使用する入力値のセットを作成します"
+    },
+    "step2": {
+      "title": "フィールドをマッピング",
+      "description": "Webページのフォームとデータを紐付けます"
+    },
+    "step3": {
+      "title": "一括入力",
+      "description": "ボタン一つでフォームに自動入力します"
+    },
+    "skip": "スキップ",
+    "next": "次へ",
+    "finish": "始める"
+  },
+  "common": {
+    "save": "保存",
+    "cancel": "キャンセル",
+    "delete": "削除",
+    "edit": "編集",
+    "close": "閉じる",
+    "confirm": "確認",
+    "loading": "読み込み中...",
+    "success": "成功",
+    "error": "エラー"
+  }
+}

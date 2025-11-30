@@ -1,0 +1,108 @@
+{
+  "popup": {
+    "dataset": {
+      "create_button": "Create New",
+      "name_placeholder": "Enter dataset name",
+      "delete_confirm": "Delete \"{name}\"?",
+      "edit_button": "Edit",
+      "duplicate_button": "Duplicate",
+      "copy_suffix": " - Copy"
+    },
+    "mapping": {
+      "title": "Field Mapping",
+      "save_button": "Save Mapping",
+      "detected_fields": "Detected Fields",
+      "dataset_fields": "Dataset Fields",
+      "auto_suggest": "Apply Suggestions"
+    },
+    "fill": {
+      "execute_button": "Fill Form",
+      "success": "{success} filled, {skip} skipped",
+      "in_progress": "Filling..."
+    },
+    "template": {
+      "title": "Templates",
+      "save_as": "Save as Template",
+      "create_from": "Create from Template"
+    },
+    "history": {
+      "title": "Fill History",
+      "refill_button": "Refill",
+      "clear_all": "Clear All"
+    },
+    "settings": {
+      "title": "Settings",
+      "encryption": "Encryption",
+      "master_password": "Master Password",
+      "delay": "Input Delay (ms)",
+      "language": "Language",
+      "show_hidden": "Show Hidden Fields",
+      "history_limit": "Max History Count"
+    }
+  },
+  "error": {
+    "validation": {
+      "name_required": "Name is required",
+      "name_too_long": "Name must be {max} characters or less",
+      "fields_limit": "Maximum {max} fields allowed",
+      "label_required": "Label is required",
+      "label_too_long": "Label must be {max} characters or less"
+    },
+    "storage": {
+      "quota_exceeded": "Storage quota exceeded. Please delete some data.",
+      "access_denied": "Storage access denied."
+    },
+    "wasm": {
+      "load_failed": "Failed to load extension. Please reload the page."
+    },
+    "auth": {
+      "invalid_password": "Invalid password",
+      "locked_out": "Authentication locked. Try again in {seconds} seconds."
+    },
+    "import": {
+      "parse_error": "Failed to parse file (line {line}): {message}",
+      "validation_error": "Validation failed: {field} - {message}",
+      "unsupported_format": "Unsupported file format"
+    },
+    "fill": {
+      "field_not_found": "Field not found: {selector}",
+      "no_mapping": "No mapping configured"
+    },
+    "page": {
+      "not_supported": "Extension cannot be used on this page"
+    },
+    "unexpected": "An unexpected error occurred. Check developer tools for details."
+  },
+  "onboarding": {
+    "welcome": {
+      "title": "Welcome to QA Form Filler",
+      "description": "An extension to streamline form filling"
+    },
+    "step1": {
+      "title": "Create a Dataset",
+      "description": "Create a set of input values for testing"
+    },
+    "step2": {
+      "title": "Map Fields",
+      "description": "Link web page forms to your data"
+    },
+    "step3": {
+      "title": "Fill Forms",
+      "description": "Auto-fill forms with one click"
+    },
+    "skip": "Skip",
+    "next": "Next",
+    "finish": "Get Started"
+  },
+  "common": {
+    "save": "Save",
+    "cancel": "Cancel",
+    "delete": "Delete",
+    "edit": "Edit",
+    "close": "Close",
+    "confirm": "Confirm",
+    "loading": "Loading...",
+    "success": "Success",
+    "error": "Error"
+  }
+}

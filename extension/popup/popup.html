@@ -1,0 +1,90 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>QA Form Filler</title>
+  <link rel="stylesheet" href="popup.css">
+</head>
+<body>
+  <div id="app">
+    <header class="header">
+      <h1 class="title">QA Form Filler</h1>
+      <div class="header-actions">
+        <button id="settings-btn" class="icon-btn" title="設定">
+          <span class="icon">⚙️</span>
+        </button>
+      </div>
+    </header>
+
+    <main id="main-content">
+      <!-- Loading state -->
+      <div id="loading" class="loading">
+        <div class="spinner"></div>
+        <p>読み込み中...</p>
+      </div>
+
+      <!-- Error state -->
+      <div id="error-container" class="error-container hidden">
+        <p id="error-message"></p>
+        <button id="retry-btn" class="btn btn-primary">再読み込み</button>
+      </div>
+
+      <!-- Main content (hidden until WASM loads) -->
+      <div id="content" class="content hidden">
+        <!-- Page info -->
+        <section class="section">
+          <div class="page-info">
+            <span class="label">現在のページ:</span>
+            <span id="current-url" class="url"></span>
+          </div>
+          <div class="field-count">
+            <span id="detected-fields-count">0</span>件のフィールドを検出
+            <button id="rescan-btn" class="btn btn-small">再検出</button>
+          </div>
+        </section>
+
+        <!-- Dataset selection -->
+        <section class="section">
+          <div class="section-header">
+            <h2>データセット</h2>
+            <button id="new-dataset-btn" class="btn btn-small btn-primary">新規作成</button>
+          </div>
+          <div class="dataset-list" id="dataset-list">
+            <!-- Datasets will be rendered here -->
+          </div>
+        </section>
+
+        <!-- Actions -->
+        <section class="section actions">
+          <button id="fill-btn" class="btn btn-primary btn-large" disabled>
+            入力実行
+          </button>
+          <button id="mapping-btn" class="btn btn-secondary" disabled>
+            マッピング設定
+          </button>
+        </section>
+
+        <!-- Progress indicator -->
+        <div id="progress" class="progress hidden">
+          <div class="progress-bar">
+            <div id="progress-fill" class="progress-fill"></div>
+          </div>
+          <span id="progress-text">0%</span>
+        </div>
+
+        <!-- Result display -->
+        <div id="result" class="result hidden">
+          <p id="result-text"></p>
+        </div>
+      </div>
+    </main>
+
+    <footer class="footer">
+      <span class="version" id="version">v1.0.0</span>
+    </footer>
+  </div>
+
+  <script type="module" src="popup.js"></script>
+</body>
+</html>

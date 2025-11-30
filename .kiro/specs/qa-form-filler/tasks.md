@@ -134,14 +134,14 @@ Week 13: リリース準備
 
 **見積もり: 3日** | **前提: なし** | **ブロッカー: 全タスク**
 
-- [ ] 1.1 Rustワークスペースとモジュール構成をセットアップ
+- [x] 1.1 Rustワークスペースとモジュール構成をセットアップ
   - Cargoワークスペースを作成し、core、popup-wasm、content-wasm、worker-wasmの4つのクレートを定義
   - 各クレートの依存関係を設定（wasm-bindgen、serde、serde_json等）
   - wasm-packでWASMビルドが成功することを確認
   - **受け入れ条件**: `wasm-pack build` が全クレートで成功する
   - _Requirements: 11.1, 11.4_
 
-- [ ] 1.2 Chrome拡張機能の基本構造を作成
+- [x] 1.2 Chrome拡張機能の基本構造を作成
   - Manifest V3形式のmanifest.jsonを作成（commands、CSP含む完全版）
   - Content Security PolicyにWASM実行許可を設定（'wasm-unsafe-eval'）
   - 基本的なPopup HTML/CSS/JSファイルを配置
@@ -150,14 +150,14 @@ Week 13: リリース準備
   - **受け入れ条件**: Chromeに拡張機能として読み込みエラーなくインストールできる
   - _Requirements: 11.4, 11.5_
 
-- [ ] 1.3 多言語リソース管理の基盤を構築
+- [x] 1.3 多言語リソース管理の基盤を構築
   - Chrome i18n用の_localesディレクトリと日英messages.jsonを作成
   - Rust側の翻訳リソースJSONファイル（locales/ja.json, en.json）を配置
   - 翻訳キーの命名規則（{モジュール}.{コンポーネント}.{キー}）を適用した初期リソースを作成
   - **受け入れ条件**: Chrome i18nで拡張機能名が正しく表示される
   - _Requirements: 8.7_
 
-- [ ] 1.4 ビルドスクリプトとテスト環境を整備
+- [x] 1.4 ビルドスクリプトとテスト環境を整備
   - 全WASMモジュールをビルドするシェルスクリプト（build.sh）を作成
   - wasm-optによる最適化オプションを設定
   - Playwright設定ファイル（playwright.config.ts）を作成してE2Eテスト環境を準備
