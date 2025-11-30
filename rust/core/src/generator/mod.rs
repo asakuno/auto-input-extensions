@@ -103,6 +103,7 @@ impl DynamicValueGenerator {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::models::CharsetFlags;
 
     // ========================================
     // Task 5.1: Sequence generation tests

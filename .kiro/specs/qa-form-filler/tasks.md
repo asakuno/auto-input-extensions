@@ -307,7 +307,7 @@ Week 13: リリース準備
 
 **見積もり: 1.5日** | **前提: 2.3完了** | **ブロッカー: 9.x, 10.x**
 
-- [ ] 6.1 自動マッピング候補提案機能を実装
+- [x] 6.1 自動マッピング候補提案機能を実装
   - DetectedField構造体を定義（temp_id, tag_name, input_type, name, id, placeholder, label_text, autocomplete, is_hidden, css_selector）
   - SuggestedMapping構造体を定義（detected_field, suggested_field, confidence, reason）
   - 検出フィールドとデータセットフィールドの類似度スコアリングを実装
@@ -316,14 +316,14 @@ Week 13: リリース準備
   - **テスト**: 各マッチングパターンのconfidenceテスト
   - _Requirements: 3.7_
 
-- [ ] 6.2 URLパターンマッチング機能を実装
+- [x] 6.2 URLパターンマッチング機能を実装
   - URL文字列とパターン文字列のマッチング判定を実装
   - ドメイン単位（*.example.com）、パス単位（example.com/login/*）、完全一致のパターンをサポート
   - ワイルドカード（*）の処理を実装
   - **テスト**: 各パターンタイプのマッチングテスト
   - _Requirements: 3.4, 3.5_
 
-- [ ] 6.3 セレクタクエリ生成機能を実装
+- [x] 6.3 セレクタクエリ生成機能を実装
   - FieldSelectorからDOM検索用のクエリ文字列を生成
   - CSS、XPath、属性ベースの各タイプに対応
   - 属性ベースの場合は適切なCSSセレクタを構築（[name="..."], #id等）
