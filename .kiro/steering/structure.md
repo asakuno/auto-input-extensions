@@ -46,7 +46,7 @@
 
 ```rust
 // rust/core/src/lib.rs
-pub mod models;      // データモデル定義
+pub mod models;      // データモデル定義・バリデーション
 pub mod crypto;      // 暗号化/復号
 pub mod mapping;     // マッピングエンジン
 pub mod generator;   // 動的値生成
@@ -66,6 +66,15 @@ FieldMapping     // フィールド紐付け
 FieldSelector    // DOM要素特定方法
 AppStorage       // 全体ストレージ構造
 AppSettings      // アプリ設定
+
+// 履歴管理
+FillHistory      // 入力履歴エントリ
+FilledValue      // 個々のフィールド入力結果
+HistoryManager   // 履歴管理（件数制限・ページネーション）
+
+// バリデーション
+ValidationError  // バリデーションエラー列挙型
+Validate         // 検証トレイト（validate, is_valid）
 ```
 
 ## Code Organization Principles

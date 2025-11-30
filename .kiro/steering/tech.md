@@ -25,10 +25,12 @@ Chrome Extension
 | wasm-bindgen | 0.2 | WASM-JS連携 |
 | serde / serde_json | 1.0 | シリアライズ/デシリアライズ |
 | aes-gcm | 0.10 | AES-256-GCM暗号化 |
+| argon2 | 0.5 | パスワードハッシュ（Argon2id） |
 | uuid | 1.0 | UUID生成 |
 | chrono | 0.4 | 日時処理 |
 | csv | 1.3 | CSVパース |
 | regex | 1.10 | 正規表現 |
+| thiserror | 1.0 | エラー型定義 |
 
 ## Development Standards
 
@@ -39,6 +41,7 @@ Chrome Extension
 | データモデル定義 | ✅ | - |
 | データ暗号化/復号 | ✅ | - |
 | シリアライズ/デシリアライズ | ✅ | - |
+| バリデーションロジック | ✅ | - |
 | マッピングロジック | ✅ | - |
 | 動的値生成 | ✅ | - |
 | インポート/エクスポート処理 | ✅ | - |
@@ -71,6 +74,9 @@ Chrome Extension
 ### Common Commands
 
 ```bash
+# Run tests (Docker-based)
+make test
+
 # Build WASM modules
 wasm-pack build --target web rust/popup-wasm
 wasm-pack build --target web rust/content-wasm
