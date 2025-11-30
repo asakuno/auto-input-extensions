@@ -33,6 +33,12 @@ help:
 	@echo "Docker:"
 	@echo "  make docker-build - Dockerイメージをビルド"
 	@echo "  make docker-shell - Dockerコンテナでシェルを起動"
+	@echo ""
+	@echo "リリース:"
+	@echo "  make release        - リリースビルド"
+	@echo "  make package        - 拡張機能をZIPにパッケージ"
+	@echo "  make release-package- リリースビルド＋パッケージ"
+	@echo "  make icons          - アイコン画像を生成"
 
 # =============================================================================
 # ビルド
@@ -135,8 +141,14 @@ release: clean build
 	@echo "リリースビルド完了"
 	@echo "extension/ ディレクトリをChromeにロードしてください"
 
-# 拡張機能をZIPにパッケージ
-package: release
-	@mkdir -p dist
-	cd extension && zip -r ../dist/qa-form-filler.zip . -x "*.DS_Store" -x "*__MACOSX*"
-	@echo "パッケージ作成完了: dist/qa-form-filler.zip"
+# 拡張機能をZIPにパッケージ（ビルドなし）
+package:
+	node scripts/package.js
+
+# 完全なリリースパッケージ（クリーン＋ビルド＋パッケージ）
+release-package: release package
+	@echo "リリースパッケージ完了"
+
+# アイコン生成
+icons:
+	node scripts/generate-icons.js
