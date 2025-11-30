@@ -24,8 +24,12 @@ pub struct FieldMapping {
 #[derive(Debug, Clone, Serialize, Deserialize, PartialEq)]
 #[serde(tag = "type", rename_all = "snake_case")]
 pub enum FieldSelector {
-    Css { value: String },
-    Xpath { value: String },
+    Css {
+        value: String,
+    },
+    Xpath {
+        value: String,
+    },
     Attributes {
         #[serde(skip_serializing_if = "Option::is_none")]
         name: Option<String>,
@@ -84,8 +88,7 @@ mod tests {
         };
 
         let json = serde_json::to_string(&mapping).expect("Failed to serialize");
-        let deserialized: SiteMapping =
-            serde_json::from_str(&json).expect("Failed to deserialize");
+        let deserialized: SiteMapping = serde_json::from_str(&json).expect("Failed to deserialize");
 
         assert_eq!(mapping, deserialized);
     }

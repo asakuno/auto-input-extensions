@@ -86,8 +86,7 @@ mod tests {
         };
 
         let json = serde_json::to_string(&settings).expect("Failed to serialize");
-        let deserialized: AppSettings =
-            serde_json::from_str(&json).expect("Failed to deserialize");
+        let deserialized: AppSettings = serde_json::from_str(&json).expect("Failed to deserialize");
 
         assert_eq!(settings, deserialized);
     }

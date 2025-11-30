@@ -57,8 +57,7 @@ mod tests {
         storage.sequence_states.insert("field-1".to_string(), 5);
 
         let json = serde_json::to_string(&storage).expect("Failed to serialize");
-        let deserialized: AppStorage =
-            serde_json::from_str(&json).expect("Failed to deserialize");
+        let deserialized: AppStorage = serde_json::from_str(&json).expect("Failed to deserialize");
 
         assert_eq!(storage, deserialized);
     }
