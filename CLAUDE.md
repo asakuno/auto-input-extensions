@@ -14,7 +14,7 @@ Kiro-style Spec Driven Development implementation on AI-DLC (AI Development Life
 **Specs** (`.kiro/specs/`) - Formalize development process for individual features
 
 ### Active Specifications
-- Check `.kiro/specs/` for active specifications
+- **qa-form-filler**: QA業務向けWebフォーム自動入力Chrome拡張機能（Rust/WASM） - Phase: initialized
 - Use `/kiro:spec-status [feature-name]` to check progress
 
 ## Development Guidelines
