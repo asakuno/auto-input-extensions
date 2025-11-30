@@ -4,94 +4,150 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>QA Form Filler</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="popup.css">
 </head>
 <body>
-  <a href="#main-content" class="skip-link visually-hidden">メインコンテンツへスキップ</a>
-  <div id="app" role="application" aria-label="QA Form Filler">
-    <header class="header" role="banner">
+  <a href="#content" class="skip-link">コンテンツへスキップ</a>
+
+  <div id="app">
+    <!-- Header -->
+    <header class="header">
       <h1 class="title">QA Form Filler</h1>
       <div class="header-actions">
         <button id="history-btn" class="icon-btn" title="履歴" aria-label="入力履歴を表示">
-          <span class="icon" aria-hidden="true">📋</span>
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round">
+            <circle cx="12" cy="12" r="10"/>
+            <polyline points="12 6 12 12 16 14"/>
+          </svg>
         </button>
-        <button id="templates-btn" class="icon-btn" title="テンプレート" aria-label="テンプレートを表示">
-          <span class="icon" aria-hidden="true">📄</span>
+        <button id="templates-btn" class="icon-btn" title="テンプレート" aria-label="テンプレート一覧">
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round">
+            <rect x="3" y="3" width="7" height="7"/>
+            <rect x="14" y="3" width="7" height="7"/>
+            <rect x="14" y="14" width="7" height="7"/>
+            <rect x="3" y="14" width="7" height="7"/>
+          </svg>
         </button>
-        <button id="import-export-btn" class="icon-btn" title="インポート/エクスポート" aria-label="インポートとエクスポート">
-          <span class="icon" aria-hidden="true">📦</span>
+        <button id="import-export-btn" class="icon-btn" title="インポート/エクスポート" aria-label="データのインポートとエクスポート">
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/>
+            <polyline points="17 8 12 3 7 8"/>
+            <line x1="12" y1="3" x2="12" y2="15"/>
+          </svg>
         </button>
         <button id="settings-btn" class="icon-btn" title="設定" aria-label="設定を開く">
-          <span class="icon" aria-hidden="true">⚙️</span>
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round">
+            <circle cx="12" cy="12" r="3"/>
+            <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"/>
+          </svg>
         </button>
       </div>
     </header>
 
-    <main id="main-content" role="main" aria-label="メインコンテンツ">
-      <!-- Loading state -->
-      <div id="loading" class="loading">
-        <div class="spinner"></div>
-        <p>読み込み中...</p>
-      </div>
+    <!-- Loading State -->
+    <div id="loading" class="loading">
+      <div class="spinner" role="status" aria-label="読み込み中"></div>
+      <p>読み込み中...</p>
+    </div>
 
-      <!-- Error state -->
-      <div id="error-container" class="error-container hidden">
-        <p id="error-message"></p>
-        <button id="retry-btn" class="btn btn-primary">再読み込み</button>
-      </div>
+    <!-- Error State -->
+    <div id="error-container" class="error-container hidden">
+      <svg width="48" height="48" viewBox="0 0 24 24" fill="none" stroke="var(--color-error)" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+        <circle cx="12" cy="12" r="10"/>
+        <line x1="12" y1="8" x2="12" y2="12"/>
+        <line x1="12" y1="16" x2="12.01" y2="16"/>
+      </svg>
+      <p id="error-message">エラーが発生しました</p>
+      <button id="retry-btn" class="btn btn-secondary">
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round">
+          <polyline points="23 4 23 10 17 10"/>
+          <path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10"/>
+        </svg>
+        再試行
+      </button>
+    </div>
 
-      <!-- Main content (hidden until WASM loads) -->
-      <div id="content" class="content hidden">
-        <!-- Page info -->
-        <section class="section">
+    <!-- Main Content -->
+    <main id="content" class="hidden">
+      <!-- Page Info Section -->
+      <section class="section" aria-labelledby="page-section-title">
+        <div class="section-header">
+          <h2 id="page-section-title">現在のページ</h2>
+        </div>
+        <div class="page-info-card">
           <div class="page-info">
-            <span class="label">現在のページ:</span>
-            <span id="current-url" class="url"></span>
+            <span class="label">URL</span>
+            <span id="current-url" class="url">-</span>
           </div>
           <div class="field-count">
-            <span id="detected-fields-count">0</span>件のフィールドを検出
-            <button id="rescan-btn" class="btn btn-small">再検出</button>
-          </div>
-        </section>
-
-        <!-- Dataset selection -->
-        <section class="section">
-          <div class="section-header">
-            <h2>データセット</h2>
-            <button id="new-dataset-btn" class="btn btn-small btn-primary">新規作成</button>
-          </div>
-
-          <!-- Search and filter -->
-          <div class="search-filter">
-            <input type="text" id="dataset-search" class="search-input" placeholder="データセットを検索...">
-            <div class="sort-controls">
-              <select id="dataset-sort" class="sort-select">
-                <option value="updated_at_desc">更新日時 (新しい順)</option>
-                <option value="updated_at_asc">更新日時 (古い順)</option>
-                <option value="name_asc">名前 (A-Z)</option>
-                <option value="name_desc">名前 (Z-A)</option>
-                <option value="created_at_desc">作成日時 (新しい順)</option>
-                <option value="created_at_asc">作成日時 (古い順)</option>
-              </select>
+            <div class="field-count-text">
+              <span>検出フィールド:</span>
+              <span id="detected-fields-count" class="field-count-number">0</span>
             </div>
+            <button id="rescan-btn" class="btn btn-ghost btn-small" title="再スキャン">
+              <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <polyline points="23 4 23 10 17 10"/>
+                <path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10"/>
+              </svg>
+              再スキャン
+            </button>
           </div>
+        </div>
+      </section>
 
-          <div class="dataset-list" id="dataset-list">
-            <!-- Datasets will be rendered here -->
-          </div>
-        </section>
-
-        <!-- Actions -->
-        <section class="section actions">
-          <button id="fill-btn" class="btn btn-primary btn-large" disabled>
-            入力実行
+      <!-- Dataset Section -->
+      <section class="section" aria-labelledby="dataset-section-title">
+        <div class="section-header">
+          <h2 id="dataset-section-title">データセット</h2>
+          <button id="new-dataset-btn" class="btn btn-ghost btn-small">
+            <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <line x1="12" y1="5" x2="12" y2="19"/>
+              <line x1="5" y1="12" x2="19" y2="12"/>
+            </svg>
+            新規作成
           </button>
-          <button id="mapping-btn" class="btn btn-secondary" disabled>
-            マッピング設定
-          </button>
-        </section>
+        </div>
 
-        <!-- Progress indicator -->
+        <div class="search-filter">
+          <input type="text" id="dataset-search" class="search-input" placeholder="データセットを検索..." aria-label="データセット検索">
+          <select id="dataset-sort" class="sort-select" aria-label="並び替え">
+            <option value="updated_at_desc">更新日 (新しい順)</option>
+            <option value="updated_at_asc">更新日 (古い順)</option>
+            <option value="name_asc">名前 (A-Z)</option>
+            <option value="name_desc">名前 (Z-A)</option>
+          </select>
+        </div>
+
+        <div id="dataset-list" class="dataset-list" role="listbox" aria-label="データセット一覧">
+          <!-- Dataset items will be rendered here -->
+        </div>
+      </section>
+
+      <!-- Actions Section -->
+      <section class="actions" aria-label="アクション">
+        <button id="fill-btn" class="btn btn-primary btn-large btn-full" disabled>
+          <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/>
+            <path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"/>
+          </svg>
+          フォームに入力
+        </button>
+        <button id="mapping-btn" class="btn btn-secondary btn-full" disabled>
+          <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <line x1="8" y1="6" x2="21" y2="6"/>
+            <line x1="8" y1="12" x2="21" y2="12"/>
+            <line x1="8" y1="18" x2="21" y2="18"/>
+            <line x1="3" y1="6" x2="3.01" y2="6"/>
+            <line x1="3" y1="12" x2="3.01" y2="12"/>
+            <line x1="3" y1="18" x2="3.01" y2="18"/>
+          </svg>
+          マッピング設定
+        </button>
+
+        <!-- Progress -->
         <div id="progress" class="progress hidden">
           <div class="progress-bar">
             <div id="progress-fill" class="progress-fill"></div>
@@ -99,86 +155,81 @@
           <span id="progress-text">0%</span>
         </div>
 
-        <!-- Result display -->
+        <!-- Result -->
         <div id="result" class="result hidden">
-          <p id="result-text"></p>
+          <span id="result-text"></span>
         </div>
-      </div>
+      </section>
     </main>
 
+    <!-- Footer -->
     <footer class="footer">
-      <span class="version" id="version">v1.0.0</span>
+      <span id="version" class="version">v0.0.0</span>
     </footer>
   </div>
 
-  <!-- Dataset Edit Modal -->
-  <div id="dataset-modal" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="dataset-modal-title">
+  <!-- Dataset Modal -->
+  <div id="dataset-modal" class="modal hidden" role="dialog" aria-labelledby="dataset-modal-title" aria-modal="true">
     <div class="modal-backdrop"></div>
     <div class="modal-content">
       <div class="modal-header">
         <h3 id="dataset-modal-title">新規データセット</h3>
-        <button class="modal-close" id="dataset-modal-close">&times;</button>
-      </div>
-      <form id="dataset-form" class="modal-body">
-        <input type="hidden" id="dataset-id">
-
-        <div class="form-group">
-          <label for="dataset-name">データセット名 <span class="required">*</span></label>
-          <input type="text" id="dataset-name" required maxlength="100" placeholder="例: ユーザー登録テスト">
-          <span class="error-message" id="dataset-name-error"></span>
-        </div>
-
-        <div class="form-group">
-          <label for="dataset-description">説明</label>
-          <textarea id="dataset-description" rows="2" placeholder="このデータセットの説明..."></textarea>
-        </div>
-
-        <div class="form-group">
-          <label for="dataset-tags">タグ（カンマ区切り）</label>
-          <input type="text" id="dataset-tags" placeholder="例: 登録, テスト">
-        </div>
-
-        <div class="form-group">
-          <div class="section-header">
-            <label>フィールド</label>
-            <button type="button" id="add-field-btn" class="btn btn-small btn-primary">フィールド追加</button>
-          </div>
-          <div id="fields-container" class="fields-container">
-            <!-- Fields will be rendered here -->
-          </div>
-        </div>
-      </form>
-      <div class="modal-footer">
-        <button type="button" class="btn btn-secondary" id="dataset-modal-cancel">キャンセル</button>
-        <button type="button" class="btn btn-primary" id="dataset-modal-save">保存</button>
-      </div>
-    </div>
-  </div>
-
-  <!-- Confirm Dialog -->
-  <div id="confirm-dialog" class="modal hidden">
-    <div class="modal-backdrop"></div>
-    <div class="modal-content modal-small">
-      <div class="modal-header">
-        <h3 id="confirm-dialog-title">確認</h3>
+        <button id="dataset-modal-close" class="modal-close" aria-label="閉じる">
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <line x1="18" y1="6" x2="6" y2="18"/>
+            <line x1="6" y1="6" x2="18" y2="18"/>
+          </svg>
+        </button>
       </div>
       <div class="modal-body">
-        <p id="confirm-dialog-message"></p>
+        <input type="hidden" id="dataset-id">
+        <div class="form-group">
+          <label for="dataset-name">名前 <span class="required">*</span></label>
+          <input type="text" id="dataset-name" placeholder="データセット名を入力" required>
+          <span id="dataset-name-error" class="error-message"></span>
+        </div>
+        <div class="form-group">
+          <label for="dataset-description">説明</label>
+          <textarea id="dataset-description" placeholder="データセットの説明（任意）"></textarea>
+        </div>
+        <div class="form-group">
+          <label for="dataset-tags">タグ</label>
+          <input type="text" id="dataset-tags" placeholder="カンマ区切りでタグを入力">
+          <span class="help-text">例: ログイン, テスト, 本番環境</span>
+        </div>
+        <div class="form-group">
+          <label>フィールド</label>
+          <div id="fields-container" class="fields-container">
+            <div class="field-empty">フィールドがありません。「フィールド追加」で追加してください。</div>
+          </div>
+          <button id="add-field-btn" class="btn btn-ghost btn-small" style="margin-top: var(--space-2);">
+            <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <line x1="12" y1="5" x2="12" y2="19"/>
+              <line x1="5" y1="12" x2="19" y2="12"/>
+            </svg>
+            フィールド追加
+          </button>
+        </div>
       </div>
       <div class="modal-footer">
-        <button type="button" class="btn btn-secondary" id="confirm-dialog-cancel">キャンセル</button>
-        <button type="button" class="btn btn-danger" id="confirm-dialog-ok">OK</button>
+        <button id="dataset-modal-cancel" class="btn btn-ghost">キャンセル</button>
+        <button id="dataset-modal-save" class="btn btn-primary">保存</button>
       </div>
     </div>
   </div>
 
-  <!-- Mapping Modal (Task 13.3) -->
-  <div id="mapping-modal" class="modal hidden">
+  <!-- Mapping Modal -->
+  <div id="mapping-modal" class="modal hidden" role="dialog" aria-labelledby="mapping-modal-title" aria-modal="true">
     <div class="modal-backdrop"></div>
     <div class="modal-content modal-large">
       <div class="modal-header">
-        <h3>フィールドマッピング</h3>
-        <button class="modal-close" id="mapping-modal-close">&times;</button>
+        <h3 id="mapping-modal-title">マッピング設定</h3>
+        <button id="mapping-modal-close" class="modal-close" aria-label="閉じる">
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <line x1="18" y1="6" x2="6" y2="18"/>
+            <line x1="6" y1="6" x2="18" y2="18"/>
+          </svg>
+        </button>
       </div>
       <div class="modal-body">
         <div class="mapping-info">
@@ -192,10 +243,10 @@
           </div>
         </div>
 
-        <div class="mapping-url-pattern">
+        <div class="mapping-url-pattern form-group">
           <label for="mapping-url">URLパターン</label>
-          <input type="text" id="mapping-url" placeholder="例: https://example.com/form*">
-          <p class="help-text">* はワイルドカードとして使用できます</p>
+          <input type="text" id="mapping-url" placeholder="https://example.com/*">
+          <span class="help-text">* をワイルドカードとして使用できます</span>
         </div>
 
         <div class="mapping-table-container">
@@ -214,130 +265,286 @@
         </div>
 
         <div class="mapping-actions">
-          <button type="button" class="btn btn-small btn-secondary" id="mapping-auto-suggest">
+          <button id="mapping-auto-suggest" class="btn btn-ghost btn-small">
+            <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/>
+            </svg>
             自動提案
           </button>
-          <button type="button" class="btn btn-small btn-secondary" id="mapping-clear-all">
-            すべてクリア
+          <button id="mapping-clear-all" class="btn btn-ghost btn-small">
+            <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <line x1="18" y1="6" x2="6" y2="18"/>
+              <line x1="6" y1="6" x2="18" y2="18"/>
+            </svg>
+            クリア
           </button>
         </div>
       </div>
       <div class="modal-footer">
-        <button type="button" class="btn btn-secondary" id="mapping-modal-cancel">キャンセル</button>
-        <button type="button" class="btn btn-primary" id="mapping-modal-save">マッピングを保存</button>
+        <button id="mapping-modal-cancel" class="btn btn-ghost">キャンセル</button>
+        <button id="mapping-modal-save" class="btn btn-primary">保存</button>
       </div>
     </div>
   </div>
 
-  <!-- Templates Modal (Task 13.6) -->
-  <div id="templates-modal" class="modal hidden">
+  <!-- Settings Modal -->
+  <div id="settings-modal" class="modal hidden" role="dialog" aria-labelledby="settings-modal-title" aria-modal="true">
     <div class="modal-backdrop"></div>
     <div class="modal-content">
       <div class="modal-header">
-        <h3>テンプレート</h3>
-        <button class="modal-close" id="templates-modal-close">&times;</button>
+        <h3 id="settings-modal-title">設定</h3>
+        <button id="settings-modal-close" class="modal-close" aria-label="閉じる">
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <line x1="18" y1="6" x2="6" y2="18"/>
+            <line x1="6" y1="6" x2="18" y2="18"/>
+          </svg>
+        </button>
       </div>
       <div class="modal-body">
-        <p class="help-text">テンプレートから新しいデータセットを作成できます。</p>
-        <div id="templates-list" class="templates-list">
-          <!-- Templates will be rendered here -->
+        <div class="settings-section">
+          <h4>一般</h4>
+          <div class="form-group">
+            <label for="settings-language">言語</label>
+            <select id="settings-language">
+              <option value="ja">日本語</option>
+              <option value="en">English</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label for="settings-delay">入力遅延 (ms)</label>
+            <input type="number" id="settings-delay" min="0" max="1000" step="10" value="0">
+            <span class="help-text">各フィールド入力間の遅延時間</span>
+          </div>
+        </div>
+
+        <div class="settings-section">
+          <h4>フィールド検出</h4>
+          <div class="checkbox-setting">
+            <label>
+              <input type="checkbox" id="settings-auto-detect" checked>
+              自動フィールド検出
+            </label>
+          </div>
+          <div class="checkbox-setting">
+            <label>
+              <input type="checkbox" id="settings-show-hidden">
+              非表示フィールドを表示
+            </label>
+          </div>
+        </div>
+
+        <div class="settings-section">
+          <h4>データ管理</h4>
+          <div class="form-group">
+            <label for="settings-history-max">履歴の最大保存件数</label>
+            <input type="number" id="settings-history-max" min="10" max="1000" step="10" value="100">
+          </div>
+          <div class="checkbox-setting">
+            <label>
+              <input type="checkbox" id="settings-encryption">
+              機密データを暗号化
+            </label>
+          </div>
+          <button id="settings-clear-history" class="btn btn-danger btn-small" style="margin-top: var(--space-3);">
+            <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <polyline points="3 6 5 6 21 6"/>
+              <path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/>
+            </svg>
+            履歴をクリア
+          </button>
         </div>
       </div>
       <div class="modal-footer">
-        <button type="button" class="btn btn-secondary" id="templates-modal-close-btn">閉じる</button>
+        <button id="settings-modal-cancel" class="btn btn-ghost">キャンセル</button>
+        <button id="settings-modal-save" class="btn btn-primary">保存</button>
       </div>
     </div>
   </div>
 
-  <!-- History Modal (Task 13.7) -->
-  <div id="history-modal" class="modal hidden">
+  <!-- Templates Modal -->
+  <div id="templates-modal" class="modal hidden" role="dialog" aria-labelledby="templates-modal-title" aria-modal="true">
     <div class="modal-backdrop"></div>
-    <div class="modal-content modal-large">
+    <div class="modal-content">
       <div class="modal-header">
-        <h3>入力履歴</h3>
-        <button class="modal-close" id="history-modal-close">&times;</button>
+        <h3 id="templates-modal-title">テンプレート</h3>
+        <button id="templates-modal-close" class="modal-close" aria-label="閉じる">
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <line x1="18" y1="6" x2="6" y2="18"/>
+            <line x1="6" y1="6" x2="18" y2="18"/>
+          </svg>
+        </button>
+      </div>
+      <div class="modal-body">
+        <div id="templates-list" class="templates-list">
+          <div class="history-empty">
+            <svg width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" style="opacity: 0.5; margin-bottom: var(--space-2);">
+              <rect x="3" y="3" width="7" height="7"/>
+              <rect x="14" y="3" width="7" height="7"/>
+              <rect x="14" y="14" width="7" height="7"/>
+              <rect x="3" y="14" width="7" height="7"/>
+            </svg>
+            <span>テンプレートがありません</span>
+          </div>
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button id="templates-modal-close-btn" class="btn btn-ghost">閉じる</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- History Modal -->
+  <div id="history-modal" class="modal hidden" role="dialog" aria-labelledby="history-modal-title" aria-modal="true">
+    <div class="modal-backdrop"></div>
+    <div class="modal-content">
+      <div class="modal-header">
+        <h3 id="history-modal-title">入力履歴</h3>
+        <button id="history-modal-close" class="modal-close" aria-label="閉じる">
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <line x1="18" y1="6" x2="6" y2="18"/>
+            <line x1="6" y1="6" x2="18" y2="18"/>
+          </svg>
+        </button>
       </div>
       <div class="modal-body">
         <div id="history-list" class="history-list">
-          <!-- History items will be rendered here -->
+          <div class="history-empty">
+            <svg width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" style="opacity: 0.5; margin-bottom: var(--space-2);">
+              <circle cx="12" cy="12" r="10"/>
+              <polyline points="12 6 12 12 16 14"/>
+            </svg>
+            <span>履歴がありません</span>
+          </div>
         </div>
       </div>
       <div class="modal-footer">
-        <button type="button" class="btn btn-small btn-secondary" id="history-clear-btn">履歴をクリア</button>
-        <button type="button" class="btn btn-secondary" id="history-modal-close-btn">閉じる</button>
+        <button id="history-clear-btn" class="btn btn-danger btn-small">
+          <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <polyline points="3 6 5 6 21 6"/>
+            <path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/>
+          </svg>
+          履歴をクリア
+        </button>
+        <button id="history-modal-close-btn" class="btn btn-ghost">閉じる</button>
       </div>
     </div>
   </div>
 
-  <!-- Import/Export Modal (Task 13.10) -->
-  <div id="import-export-modal" class="modal hidden">
+  <!-- Import/Export Modal -->
+  <div id="import-export-modal" class="modal hidden" role="dialog" aria-labelledby="import-export-modal-title" aria-modal="true">
     <div class="modal-backdrop"></div>
     <div class="modal-content">
       <div class="modal-header">
-        <h3>インポート/エクスポート</h3>
-        <button class="modal-close" id="import-export-modal-close">&times;</button>
+        <h3 id="import-export-modal-title">インポート / エクスポート</h3>
+        <button id="import-export-modal-close" class="modal-close" aria-label="閉じる">
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <line x1="18" y1="6" x2="6" y2="18"/>
+            <line x1="6" y1="6" x2="18" y2="18"/>
+          </svg>
+        </button>
       </div>
       <div class="modal-body">
-        <!-- Export section -->
         <div class="ie-section">
-          <h4>エクスポート</h4>
+          <h4>
+            <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align: -3px; margin-right: 4px;">
+              <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/>
+              <polyline points="7 10 12 15 17 10"/>
+              <line x1="12" y1="15" x2="12" y2="3"/>
+            </svg>
+            エクスポート
+          </h4>
           <div class="ie-options">
             <label>
               <input type="radio" name="export-format" value="json" checked>
-              JSON形式
+              JSON
             </label>
             <label>
               <input type="radio" name="export-format" value="csv">
-              CSV形式
+              CSV
             </label>
           </div>
-          <button type="button" class="btn btn-primary" id="export-btn">データをエクスポート</button>
+          <button id="export-btn" class="btn btn-secondary btn-full">
+            <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/>
+              <polyline points="7 10 12 15 17 10"/>
+              <line x1="12" y1="15" x2="12" y2="3"/>
+            </svg>
+            エクスポート
+          </button>
         </div>
 
-        <!-- Import section -->
         <div class="ie-section">
-          <h4>インポート</h4>
-          <div class="ie-dropzone" id="import-dropzone">
-            <p>ファイルをドラッグ&ドロップ<br>または</p>
-            <button type="button" class="btn btn-small btn-secondary" id="import-file-btn">ファイルを選択</button>
-            <input type="file" id="import-file-input" accept=".json,.csv" style="display: none;">
+          <h4>
+            <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align: -3px; margin-right: 4px;">
+              <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/>
+              <polyline points="17 8 12 3 7 8"/>
+              <line x1="12" y1="3" x2="12" y2="15"/>
+            </svg>
+            インポート
+          </h4>
+          <div id="import-dropzone" class="ie-dropzone">
+            <svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" style="opacity: 0.5; margin-bottom: var(--space-2);">
+              <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/>
+              <polyline points="17 8 12 3 7 8"/>
+              <line x1="12" y1="3" x2="12" y2="15"/>
+            </svg>
+            <p>ファイルをドラッグ＆ドロップ<br>またはクリックして選択</p>
+            <input type="file" id="import-file-input" accept=".json,.csv" class="hidden">
+            <button id="import-file-btn" class="btn btn-secondary btn-small">ファイルを選択</button>
           </div>
           <div id="import-preview" class="import-preview hidden">
             <p id="import-preview-text"></p>
-            <button type="button" class="btn btn-primary" id="import-confirm-btn">インポート実行</button>
+            <button id="import-confirm-btn" class="btn btn-primary btn-full">インポート</button>
           </div>
         </div>
       </div>
       <div class="modal-footer">
-        <button type="button" class="btn btn-secondary" id="import-export-modal-close-btn">閉じる</button>
+        <button id="import-export-modal-close-btn" class="btn btn-ghost">閉じる</button>
       </div>
     </div>
   </div>
 
-  <!-- Onboarding Modal (Task 13.8) -->
-  <div id="onboarding-modal" class="modal hidden">
+  <!-- Confirm Dialog -->
+  <div id="confirm-dialog" class="modal hidden" role="alertdialog" aria-labelledby="confirm-dialog-title" aria-describedby="confirm-dialog-message" aria-modal="true">
+    <div class="modal-backdrop"></div>
+    <div class="modal-content modal-small">
+      <div class="modal-header">
+        <h3 id="confirm-dialog-title">確認</h3>
+      </div>
+      <div class="modal-body">
+        <p id="confirm-dialog-message">この操作を実行しますか？</p>
+      </div>
+      <div class="modal-footer">
+        <button id="confirm-dialog-cancel" class="btn btn-ghost">キャンセル</button>
+        <button id="confirm-dialog-ok" class="btn btn-danger">削除</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Onboarding Modal -->
+  <div id="onboarding-modal" class="modal hidden" role="dialog" aria-labelledby="onboarding-modal-title" aria-modal="true">
     <div class="modal-backdrop"></div>
     <div class="modal-content">
       <div class="modal-header">
-        <h3>ようこそ！</h3>
+        <h3 id="onboarding-modal-title">ようこそ</h3>
       </div>
       <div class="modal-body">
         <div id="onboarding-step" class="onboarding-step">
-          <!-- Onboarding content will be rendered here -->
+          <!-- Onboarding content rendered here -->
         </div>
-        <div class="onboarding-indicators" id="onboarding-indicators">
-          <!-- Step indicators -->
+        <div id="onboarding-indicators" class="onboarding-indicators">
+          <!-- Indicators rendered here -->
         </div>
       </div>
       <div class="modal-footer">
-        <button type="button" class="btn btn-secondary" id="onboarding-skip">スキップ</button>
-        <button type="button" class="btn btn-primary" id="onboarding-next">次へ</button>
+        <button id="onboarding-skip" class="btn btn-ghost">スキップ</button>
+        <button id="onboarding-next" class="btn btn-primary">次へ</button>
       </div>
     </div>
   </div>
 
-  <!-- Password Modal (Task 13.9) -->
-  <div id="password-modal" class="modal hidden">
+  <!-- Password Modal -->
+  <div id="password-modal" class="modal hidden" role="dialog" aria-labelledby="password-modal-title" aria-modal="true">
     <div class="modal-backdrop"></div>
     <div class="modal-content modal-small">
       <div class="modal-header">
@@ -345,100 +552,22 @@
       </div>
       <div class="modal-body">
         <div class="form-group">
-          <label for="password-input">マスターパスワード</label>
+          <label for="password-input">パスワード</label>
           <input type="password" id="password-input" placeholder="パスワードを入力">
-          <span class="error-message" id="password-error"></span>
         </div>
-        <div class="form-group hidden" id="password-confirm-group">
+        <div id="password-confirm-group" class="form-group hidden">
           <label for="password-confirm">パスワード確認</label>
           <input type="password" id="password-confirm" placeholder="パスワードを再入力">
         </div>
+        <span id="password-error" class="error-message"></span>
       </div>
       <div class="modal-footer">
-        <button type="button" class="btn btn-secondary" id="password-cancel">キャンセル</button>
-        <button type="button" class="btn btn-primary" id="password-submit">確認</button>
+        <button id="password-cancel" class="btn btn-ghost">キャンセル</button>
+        <button id="password-submit" class="btn btn-primary">確認</button>
       </div>
     </div>
   </div>
 
-  <!-- Settings Modal (Task 13.5) -->
-  <div id="settings-modal" class="modal hidden">
-    <div class="modal-backdrop"></div>
-    <div class="modal-content">
-      <div class="modal-header">
-        <h3>設定</h3>
-        <button class="modal-close" id="settings-modal-close">&times;</button>
-      </div>
-      <div class="modal-body">
-        <!-- Language settings -->
-        <div class="settings-section">
-          <h4>表示言語</h4>
-          <div class="form-group">
-            <select id="settings-language">
-              <option value="ja">日本語</option>
-              <option value="en">English</option>
-            </select>
-          </div>
-        </div>
-
-        <!-- Delay settings -->
-        <div class="settings-section">
-          <h4>入力遅延</h4>
-          <div class="form-group">
-            <label for="settings-delay">フィールド間の遅延（ミリ秒）</label>
-            <input type="number" id="settings-delay" min="0" max="5000" step="50" value="0">
-            <p class="help-text">0 = 遅延なし。フレームワークによっては遅延が必要な場合があります。</p>
-          </div>
-        </div>
-
-        <!-- History settings -->
-        <div class="settings-section">
-          <h4>履歴</h4>
-          <div class="form-group">
-            <label for="settings-history-max">履歴保持件数</label>
-            <input type="number" id="settings-history-max" min="0" max="1000" step="10" value="100">
-          </div>
-          <button type="button" class="btn btn-small btn-secondary" id="settings-clear-history">
-            履歴をクリア
-          </button>
-        </div>
-
-        <!-- Encryption settings -->
-        <div class="settings-section">
-          <h4>セキュリティ</h4>
-          <div class="form-group checkbox-setting">
-            <label>
-              <input type="checkbox" id="settings-encryption">
-              データを暗号化して保存
-            </label>
-            <p class="help-text">有効にするとマスターパスワードでデータを保護します。</p>
-          </div>
-        </div>
-
-        <!-- Hidden fields settings -->
-        <div class="settings-section">
-          <h4>フィールド検出</h4>
-          <div class="form-group checkbox-setting">
-            <label>
-              <input type="checkbox" id="settings-show-hidden">
-              隠しフィールドも検出する
-            </label>
-          </div>
-          <div class="form-group checkbox-setting">
-            <label>
-              <input type="checkbox" id="settings-auto-detect" checked>
-              ページ読み込み時に自動検出
-            </label>
-          </div>
-        </div>
-      </div>
-      <div class="modal-footer">
-        <button type="button" class="btn btn-secondary" id="settings-modal-cancel">キャンセル</button>
-        <button type="button" class="btn btn-primary" id="settings-modal-save">保存</button>
-      </div>
-    </div>
-  </div>
-
-  <script type="module" src="popup.js"></script>
+  <script src="popup.js" type="module"></script>
 </body>
 </html>

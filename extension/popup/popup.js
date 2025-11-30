@@ -195,24 +195,43 @@ function renderDatasetList(datasets, selectedId = null) {
   const listEl = document.getElementById('dataset-list');
 
   if (!datasets || datasets.length === 0) {
-    listEl.innerHTML = '<div class="empty-state">データセットがありません</div>';
+    listEl.innerHTML = `
+      <div class="empty-state">
+        <svg class="empty-state-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z"/>
+        </svg>
+        <span class="empty-state-text">データセットがありません</span>
+      </div>
+    `;
     return;
   }
 
   listEl.innerHTML = datasets.map(dataset => `
     <div class="dataset-item ${dataset.id === selectedId ? 'selected' : ''}"
-         data-id="${dataset.id}">
+         data-id="${dataset.id}"
+         role="option"
+         tabindex="0"
+         aria-selected="${dataset.id === selectedId}">
       <div class="dataset-item-header">
         <div class="dataset-item-name">${escapeHtml(dataset.name)}</div>
         <div class="dataset-item-actions">
-          <button class="icon-btn-small" data-action="edit" data-id="${dataset.id}" title="編集">
-            <span class="icon-edit">✏️</span>
+          <button class="icon-btn-small" data-action="edit" data-id="${dataset.id}" title="編集" aria-label="${escapeHtml(dataset.name)}を編集">
+            <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/>
+              <path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"/>
+            </svg>
           </button>
-          <button class="icon-btn-small" data-action="duplicate" data-id="${dataset.id}" title="複製">
-            <span class="icon-copy">📋</span>
+          <button class="icon-btn-small" data-action="duplicate" data-id="${dataset.id}" title="複製" aria-label="${escapeHtml(dataset.name)}を複製">
+            <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <rect x="9" y="9" width="13" height="13" rx="2" ry="2"/>
+              <path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/>
+            </svg>
           </button>
-          <button class="icon-btn-small" data-action="delete" data-id="${dataset.id}" title="削除">
-            <span class="icon-delete">🗑️</span>
+          <button class="icon-btn-small" data-action="delete" data-id="${dataset.id}" title="削除" aria-label="${escapeHtml(dataset.name)}を削除">
+            <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <polyline points="3 6 5 6 21 6"/>
+              <path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/>
+            </svg>
           </button>
         </div>
       </div>
