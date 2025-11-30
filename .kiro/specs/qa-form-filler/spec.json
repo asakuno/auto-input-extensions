@@ -1,9 +1,9 @@
 {
   "feature_name": "qa-form-filler",
   "created_at": "2025-11-30T00:00:00Z",
-  "updated_at": "2025-11-30T08:00:00Z",
+  "updated_at": "2025-11-30T10:30:00Z",
   "language": "ja",
-  "phase": "requirements-generated",
+  "phase": "tasks-generated",
   "description": "QA業務向けWebフォーム自動入力Chrome拡張機能 - Rust/WASMベース",
   "approvals": {
     "requirements": {
@@ -11,11 +11,11 @@
       "approved": true
     },
     "design": {
-      "generated": false,
-      "approved": false
+      "generated": true,
+      "approved": true
     },
     "tasks": {
-      "generated": false,
+      "generated": true,
       "approved": false
     }
   },
