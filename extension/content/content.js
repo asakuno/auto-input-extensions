@@ -3,6 +3,16 @@
  *
  * This module provides the thin JavaScript bridge for DOM operations
  * and communicating with the content-wasm module.
+ *
+ * Responsibilities (JavaScript only):
+ * - DOM element scanning and selection
+ * - DOM value setting and event dispatching
+ * - Message handling with Service Worker
+ *
+ * Business logic delegated to content-wasm:
+ * - Field type classification
+ * - Fill instruction processing
+ * - Sequence state management
  */
 
 // WASM module reference
@@ -293,8 +303,14 @@ chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
   const handleMessage = async () => {
     switch (message.action) {
       case 'scan_fields':
-        const fields = scanFormFields();
-        return { fields };
+        // Use WASM-enhanced field analysis
+        const { fields, raw } = await scanFormFieldsWithAnalysis();
+        return { fields, raw };
+
+      case 'scan_fields_raw':
+        // Return raw fields without WASM analysis (for compatibility)
+        const rawFields = scanFormFields();
+        return { fields: rawFields };
 
       case 'fill_form':
         if (!message.instructions) {
@@ -303,8 +319,22 @@ chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
         const fillResult = await fillForm(message.instructions, message.delayMs || 0);
         return fillResult;
 
+      case 'fill_form_wasm':
+        // Use WASM-processed fill (preferred method)
+        if (!message.fillData) {
+          return { error: 'No fill data provided' };
+        }
+        const wasmFillResult = await executeFillWithWasm(message.fillData, message.delayMs || 0);
+        return wasmFillResult;
+
       case 'ping':
-        return { status: 'ok', initialized: isInitialized };
+        return { status: 'ok', initialized: isInitialized, wasmLoaded: !!wasmModule };
+
+      case 'get_version':
+        if (!wasmModule) {
+          await initWasm();
+        }
+        return { version: wasmModule?.get_version?.() || 'unknown' };
 
       default:
         return { error: `Unknown action: ${message.action}` };
@@ -314,6 +344,120 @@ chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
   handleMessage().then(sendResponse);
   return true; // Keep the message channel open for async response
 });
+
+// =============================================================================
+// WASM Bridge Functions (delegating to content-wasm)
+// =============================================================================
+
+/**
+ * Analyze DOM fields using WASM classification
+ * @param {Array} elementsInfo - Raw element info from DOM
+ * @returns {Array} Analyzed detected fields
+ */
+async function analyzeFieldsWithWasm(elementsInfo) {
+  if (!wasmModule) {
+    await initWasm();
+  }
+  if (!wasmModule) {
+    console.warn('[QA Form Filler] WASM not available, returning raw elements');
+    return elementsInfo;
+  }
+  try {
+    const result = wasmModule.analyze_fields(JSON.stringify(elementsInfo));
+    return JSON.parse(result);
+  } catch (e) {
+    console.error('[QA Form Filler] Field analysis error:', e);
+    return elementsInfo;
+  }
+}
+
+/**
+ * Process fill data using WASM to generate fill instructions
+ * @param {Object} fillData - Fill data with mappings and fields
+ * @param {Array} detectedFields - Detected fields on page
+ * @returns {Array} Fill instructions
+ */
+async function processFillWithWasm(fillData, detectedFields) {
+  if (!wasmModule) {
+    await initWasm();
+  }
+  if (!wasmModule) {
+    console.error('[QA Form Filler] WASM required for fill processing');
+    return [];
+  }
+  try {
+    const result = wasmModule.process_fill(
+      JSON.stringify(fillData),
+      JSON.stringify(detectedFields)
+    );
+    return JSON.parse(result);
+  } catch (e) {
+    console.error('[QA Form Filler] Fill processing error:', e);
+    return [];
+  }
+}
+
+/**
+ * Get sequence updates from last fill operation
+ * @returns {Array} Sequence updates
+ */
+function getSequenceUpdates() {
+  if (!wasmModule) return [];
+  try {
+    const result = wasmModule.get_used_sequences();
+    return JSON.parse(result);
+  } catch (e) {
+    console.error('[QA Form Filler] Sequence updates error:', e);
+    return [];
+  }
+}
+
+/**
+ * Scan form fields with WASM analysis
+ * @returns {Object} Object containing detected fields
+ */
+async function scanFormFieldsWithAnalysis() {
+  const rawFields = scanFormFields();
+  const analyzedFields = await analyzeFieldsWithWasm(rawFields);
+  return { fields: analyzedFields, raw: rawFields };
+}
+
+/**
+ * Execute fill with WASM-processed instructions
+ * @param {Object} fillData - Fill data from service worker
+ * @param {number} defaultDelayMs - Default delay between fields
+ * @returns {Object} Fill result
+ */
+async function executeFillWithWasm(fillData, defaultDelayMs = 0) {
+  // First scan the page for current fields
+  const { fields: detectedFields } = await scanFormFieldsWithAnalysis();
+
+  // Process fill data to get instructions
+  const instructions = await processFillWithWasm(fillData, detectedFields);
+
+  if (!instructions || instructions.length === 0) {
+    return { successCount: 0, skipCount: 0, results: [], error: 'No fill instructions generated' };
+  }
+
+  // Execute the fill
+  const result = await fillForm(
+    instructions.map(inst => ({
+      selector: inst.selector,
+      value: inst.value,
+      action: inst.action,
+      delay_ms: inst.delay_ms || defaultDelayMs
+    })),
+    defaultDelayMs
+  );
+
+  // Get sequence updates for storage
+  const sequenceUpdates = getSequenceUpdates();
+
+  return {
+    ...result,
+    sequenceUpdates
+  };
+}
 
 // Initialize on load
 initWasm().catch(console.error);

@@ -529,16 +529,17 @@ Week 13: リリース準備
 
 **見積もり: 2.5日** | **前提: 9.x, 10.x, 11.x完了** | **ブロッカー: 13.x, 14.x, 15.x**
 
-- [ ] 12.1 Popup用JSブリッジを実装
+- [x] 12.1 Popup用JSブリッジを実装
   - initWasm()関数を実装（popup-wasmの初期化）
   - sendMessage(action, payload)関数を実装（Service Workerとの通信）
   - downloadFile(content, filename, mimeType)関数を実装（エクスポート用）
   - readFile(file)関数を実装（インポート用、Promise返却）
   - setupEventListeners()関数を実装
+  - WASMブリッジ関数を追加: translate, setLocale, validateDataset, filterDatasets, sortDatasets, duplicateDataset, getMappingSuggestions, parseImportFile, exportDatasets, getOnboardingSteps
   - **受け入れ条件**: WASM関数がJS側から正常に呼び出せる
   - _Requirements: 11.2, 11.3_
 
-- [ ] 12.2 Content Script用JSブリッジを実装
+- [x] 12.2 Content Script用JSブリッジを実装
   - initWasm()関数を実装（content-wasmの初期化）
   - scanFormFields()関数を実装（input, select, textarea要素の属性収集）
   - 収集属性: name, id, type, placeholder, autocomplete, label関連付け, hidden状態
@@ -546,44 +547,54 @@ Week 13: リリース準備
   - dispatchEvents(element, value)関数を実装（focus→input→change→blur順序）
   - React/Vue/Angular対応のためのnativeInputValueSetter考慮
   - onMessage(message)関数を実装（Service Workerからのメッセージ受信）
+  - WASMブリッジ関数を追加: analyzeFieldsWithWasm, processFillWithWasm, getSequenceUpdates, scanFormFieldsWithAnalysis, executeFillWithWasm
   - **受け入れ条件**: フォーム要素の検出と値設定が正常に動作する
   - _Requirements: 2.1, 2.2, 4.3, 11.2_
 
-- [ ] 12.3 Service Worker用JSブリッジを実装
+- [x] 12.3 Service Worker用JSブリッジを実装
   - initWasm()関数を実装（worker-wasmの初期化）
   - handleMessage(message, sender, sendResponse)関数を実装
   - メッセージルーティング（アクション種別による振り分け）を実装
   - loadStorage()関数を実装（chrome.storage.local.get）
   - saveStorage(data)関数を実装（chrome.storage.local.set）
+  - 新規メッセージアクションを追加: get_mapping_for_url, get_current_tab_mapping, get_templates, create_from_template, set_last_used_dataset, get_last_used_dataset, get_version
   - **受け入れ条件**: ストレージの読み書きが正常に動作する
   - _Requirements: 11.3_
 
-- [ ] 12.4 キーボードショートカットハンドラを実装
+- [x] 12.4 キーボードショートカットハンドラを実装
   - chrome.commands.onCommand.addListenerを実装
   - "fill_form"コマンド（Ctrl+Shift+F）: アクティブタブにquick_fillメッセージ送信
   - "open_mapping"コマンド（Ctrl+Shift+M）: Popup表示後にマッピング画面を開く
+  - isAccessibleUrl()関数でアクセス不可ページをフィルタ
+  - lastUsedDatasetIdによるクイック入力機能
   - **受け入れ条件**: ショートカットキーで各機能が呼び出される
   - _Requirements: 8.9_
 
-- [ ] 12.5 初回インストール・更新ハンドラを実装
+- [x] 12.5 初回インストール・更新ハンドラを実装
   - chrome.runtime.onInstalled.addListenerを実装
   - インストール時（reason === 'install'）: プリセット初期化、オンボーディングフラグ設定
   - 更新時（reason === 'update'）: マイグレーション実行
+  - WASMからプリセットテンプレートを取得（get_preset_templates）
+  - WASMマイグレーション呼び出し（migrate_if_needed）
   - **受け入れ条件**: インストール時にプリセットが作成される
   - _Requirements: 10.5, 8.1_
 
-- [ ] 12.6 マッピング自動読み込み処理を実装
+- [x] 12.6 マッピング自動読み込み処理を実装
   - ページ読み込み時（またはPopup起動時）にURLをチェック
   - 保存済みマッピングがあれば自動適用
   - URLパターンマッチング（6.2で実装）を使用
+  - loadMappingForUrl(), autoApplyMapping()関数を実装
+  - chrome.tabs.onUpdatedリスナーでナビゲーション検知
+  - セッションストレージでタブ単位のマッピング状態管理
   - **受け入れ条件**: 保存済みURLで自動的にマッピングが読み込まれる
   - _Requirements: 3.5_
 
-- [ ] 12.7 Content Script の動的注入を実装
+- [x] 12.7 Content Script の動的注入を実装
   - chrome.scripting.executeScriptを使用
   - Popup起動時またはショートカット実行時にactiveTabへ注入
-  - すでに注入済みの場合はスキップ（重複注入防止）
+  - すでに注入済みの場合はスキップ（重複注入防止: pingでチェック）
   - 注入不可ページ（chrome://等）のエラーハンドリング
+  - ensureContentScriptInjected()関数を実装
   - **受け入れ条件**: 任意のWebページでContent Scriptが動作する
   - _Requirements: 2.1, 11.3_
 

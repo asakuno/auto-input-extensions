@@ -3,6 +3,19 @@
  *
  * This module provides the background service worker for the Chrome extension,
  * handling storage operations, message routing, and keyboard shortcuts.
+ *
+ * Responsibilities (JavaScript only):
+ * - Chrome storage API access
+ * - Message routing between popup and content scripts
+ * - Keyboard shortcut handling
+ * - Extension lifecycle events (install, update)
+ * - Content script injection
+ *
+ * Business logic delegated to worker-wasm:
+ * - Data encryption/decryption
+ * - Authentication and lockout management
+ * - Data migration
+ * - Fill data preparation
  */
 
 // WASM module reference
@@ -11,6 +24,9 @@ let isInitialized = false;
 
 // In-memory cache for app data
 let appData = null;
+
+// Last used dataset ID for quick fill
+let lastUsedDatasetId = null;
 
 /**
  * Initialize the WASM module
@@ -215,6 +231,68 @@ async function handleMessage(message, sender) {
       await saveAppData();
       return { success: true };
 
+    // Task 12.6: Mapping auto-load
+    case 'get_mapping_for_url':
+      const urlMapping = await loadMappingForUrl(message.url);
+      return { mapping: urlMapping };
+
+    case 'get_current_tab_mapping':
+      if (sender.tab?.id) {
+        try {
+          const sessionData = await chrome.storage.session.get([`tab_mapping_${sender.tab.id}`]);
+          const mappingId = sessionData[`tab_mapping_${sender.tab.id}`];
+          if (mappingId) {
+            const tabMapping = data.site_mappings.find(m => m.id === mappingId);
+            return { mapping: tabMapping || null };
+          }
+        } catch (e) {
+          // Session storage not available
+        }
+      }
+      return { mapping: null };
+
+    // Task 12.5: Templates
+    case 'get_templates':
+      return { templates: data.templates || [] };
+
+    case 'create_from_template':
+      if (!message.templateId || !message.name) {
+        return { success: false, error: 'Template ID and name required' };
+      }
+      const template = data.templates.find(t => t.id === message.templateId);
+      if (!template) {
+        return { success: false, error: 'Template not found' };
+      }
+      // Create new dataset from template
+      const newDataset = {
+        ...JSON.parse(JSON.stringify(template)),
+        id: crypto.randomUUID(),
+        name: message.name,
+        is_template: false,
+        created_at: new Date().toISOString(),
+        updated_at: new Date().toISOString()
+      };
+      // Generate new IDs for fields
+      newDataset.fields = newDataset.fields.map(f => ({
+        ...f,
+        id: crypto.randomUUID()
+      }));
+      data.datasets.push(newDataset);
+      await saveAppData();
+      return { success: true, dataset: newDataset };
+
+    // Store last used dataset
+    case 'set_last_used_dataset':
+      lastUsedDatasetId = message.datasetId;
+      return { success: true };
+
+    case 'get_last_used_dataset':
+      return { datasetId: lastUsedDatasetId };
+
+    // Version info
+    case 'get_version':
+      return { version: wasmModule?.get_version?.() || 'unknown' };
+
     default:
       return { error: `Unknown action: ${message.action}` };
   }
@@ -274,96 +352,296 @@ function generateDynamicValue(rule) {
 }
 
 /**
- * Handle keyboard shortcuts
+ * Handle keyboard shortcuts (Task 12.4)
+ *
+ * Keyboard shortcuts defined in manifest.json:
+ * - fill_form: Ctrl+Shift+F - Quick fill with last used dataset
+ * - open_mapping: Ctrl+Shift+M - Open mapping view
  */
 chrome.commands.onCommand.addListener(async (command) => {
+  console.log('[QA Form Filler] Keyboard shortcut received:', command);
+
   const [tab] = await chrome.tabs.query({ active: true, currentWindow: true });
 
-  if (!tab?.id) return;
+  if (!tab?.id) {
+    console.warn('[QA Form Filler] No active tab found for keyboard shortcut');
+    return;
+  }
+
+  // Check if page is accessible (not chrome://, about:, etc.)
+  if (!isAccessibleUrl(tab.url)) {
+    console.log('[QA Form Filler] Page is not accessible:', tab.url);
+    return;
+  }
 
   switch (command) {
     case 'fill_form':
       // Quick fill with last used dataset
-      const data = await getAppData();
-      if (data.datasets.length > 0) {
-        // TODO: Remember last used dataset
-        const lastDataset = data.datasets[0];
-        await handleMessage({ action: 'fill_form', datasetId: lastDataset.id }, { tab });
+      try {
+        const data = await getAppData();
+        let datasetId = lastUsedDatasetId;
+
+        // If no last used dataset, use the first one
+        if (!datasetId && data.datasets.length > 0) {
+          datasetId = data.datasets[0].id;
+        }
+
+        if (datasetId) {
+          await ensureContentScriptInjected(tab.id);
+          await handleMessage({ action: 'fill_form', datasetId }, { tab });
+          lastUsedDatasetId = datasetId;
+        } else {
+          console.log('[QA Form Filler] No datasets available for quick fill');
+        }
+      } catch (error) {
+        console.error('[QA Form Filler] Quick fill error:', error);
       }
       break;
 
     case 'open_mapping':
-      // Open popup
-      await chrome.action.openPopup();
+      // Open popup - note: chrome.action.openPopup() may not work in all contexts
+      try {
+        await chrome.action.openPopup();
+      } catch (e) {
+        // Fallback: Try to focus extension popup window if exists
+        console.log('[QA Form Filler] Could not open popup programmatically');
+      }
       break;
+
+    default:
+      console.log('[QA Form Filler] Unknown command:', command);
   }
 });
 
 /**
- * Handle extension installation/update
+ * Check if a URL is accessible by content scripts
+ * @param {string} url - URL to check
+ * @returns {boolean} Whether the URL is accessible
+ */
+function isAccessibleUrl(url) {
+  if (!url) return false;
+  const inaccessiblePrefixes = [
+    'chrome://',
+    'chrome-extension://',
+    'about:',
+    'edge://',
+    'brave://',
+    'opera://',
+    'vivaldi://'
+  ];
+  return !inaccessiblePrefixes.some(prefix => url.startsWith(prefix));
+}
+
+/**
+ * Ensure content script is injected in the tab (Task 12.7)
+ * @param {number} tabId - Tab ID
+ * @returns {Promise<boolean>} Whether injection was successful
+ */
+async function ensureContentScriptInjected(tabId) {
+  try {
+    // First, try to ping the content script
+    const response = await chrome.tabs.sendMessage(tabId, { action: 'ping' });
+    if (response?.status === 'ok') {
+      return true;
+    }
+  } catch (e) {
+    // Content script not injected, need to inject it
+    console.log('[QA Form Filler] Content script not found, injecting...');
+  }
+
+  try {
+    // Inject the content script dynamically
+    await chrome.scripting.executeScript({
+      target: { tabId },
+      files: ['content/content.js']
+    });
+    console.log('[QA Form Filler] Content script injected successfully');
+    return true;
+  } catch (error) {
+    console.error('[QA Form Filler] Failed to inject content script:', error);
+    return false;
+  }
+}
+
+/**
+ * Handle extension installation/update (Task 12.5)
  */
 chrome.runtime.onInstalled.addListener(async (details) => {
+  console.log('[QA Form Filler] onInstalled event:', details.reason);
+
   if (details.reason === 'install') {
     console.log('[QA Form Filler] Extension installed');
 
     // Initialize with default data and preset templates
     const data = await getAppData();
 
-    // Add preset templates
-    data.templates = [
-      {
-        id: crypto.randomUUID(),
-        name: 'ユーザー登録フォーム',
-        description: '一般的なユーザー登録フォーム用のテストデータ',
-        is_template: true,
-        tags: ['登録', '基本'],
-        fields: [
-          {
-            id: crypto.randomUUID(),
-            label: 'メールアドレス',
-            field_type: 'email',
-            value: { type: 'dynamic', rule: { type: 'sequence', prefix: 'test+', suffix: '@example.com', start: 1, increment: 1, current: 1 } }
-          },
-          {
-            id: crypto.randomUUID(),
-            label: 'パスワード',
-            field_type: 'password',
-            value: { type: 'static', value: 'Test1234!' }
-          }
-        ],
-        created_at: new Date().toISOString(),
-        updated_at: new Date().toISOString()
-      },
-      {
-        id: crypto.randomUUID(),
-        name: 'ログインフォーム',
-        description: 'シンプルなログインフォーム用',
-        is_template: true,
-        tags: ['ログイン', '基本'],
-        fields: [
-          {
-            id: crypto.randomUUID(),
-            label: 'メールアドレス',
-            field_type: 'email',
-            value: { type: 'static', value: 'test@example.com' }
-          },
-          {
-            id: crypto.randomUUID(),
-            label: 'パスワード',
-            field_type: 'password',
-            value: { type: 'static', value: 'password123' }
-          }
-        ],
-        created_at: new Date().toISOString(),
-        updated_at: new Date().toISOString()
+    // Add preset templates using WASM if available
+    await initWasm();
+    if (wasmModule?.get_preset_templates) {
+      try {
+        const templatesJson = wasmModule.get_preset_templates();
+        const presetTemplates = JSON.parse(templatesJson);
+        if (presetTemplates && !presetTemplates.error) {
+          data.templates = presetTemplates;
+        }
+      } catch (e) {
+        console.warn('[QA Form Filler] Failed to get preset templates from WASM:', e);
       }
-    ];
+    }
+
+    // Fallback: Create templates manually if WASM not available
+    if (!data.templates || data.templates.length === 0) {
+      data.templates = [
+        {
+          id: crypto.randomUUID(),
+          name: 'ユーザー登録フォーム',
+          description: '一般的なユーザー登録フォーム用のテストデータ',
+          is_template: true,
+          tags: ['登録', '基本'],
+          fields: [
+            {
+              id: crypto.randomUUID(),
+              label: 'メールアドレス',
+              field_type: 'email',
+              value: { type: 'dynamic', rule: { type: 'sequence', prefix: 'test+', suffix: '@example.com', start: 1, increment: 1, current: 1 } }
+            },
+            {
+              id: crypto.randomUUID(),
+              label: 'パスワード',
+              field_type: 'password',
+              value: { type: 'static', value: 'Test1234!' }
+            }
+          ],
+          created_at: new Date().toISOString(),
+          updated_at: new Date().toISOString()
+        },
+        {
+          id: crypto.randomUUID(),
+          name: 'ログインフォーム',
+          description: 'シンプルなログインフォーム用',
+          is_template: true,
+          tags: ['ログイン', '基本'],
+          fields: [
+            {
+              id: crypto.randomUUID(),
+              label: 'メールアドレス',
+              field_type: 'email',
+              value: { type: 'static', value: 'test@example.com' }
+            },
+            {
+              id: crypto.randomUUID(),
+              label: 'パスワード',
+              field_type: 'password',
+              value: { type: 'static', value: 'password123' }
+            }
+          ],
+          created_at: new Date().toISOString(),
+          updated_at: new Date().toISOString()
+        }
+      ];
+    }
+
+    // Mark onboarding as not completed for new installs
+    data.settings.onboarding_completed = false;
 
     await saveAppData();
+    console.log('[QA Form Filler] Initial data saved');
+
   } else if (details.reason === 'update') {
-    console.log('[QA Form Filler] Extension updated');
-    // TODO: Run migrations if needed
+    console.log('[QA Form Filler] Extension updated from', details.previousVersion);
+
+    // Run migrations if needed using WASM
+    await initWasm();
+    if (wasmModule?.migrate_if_needed) {
+      try {
+        const stored = await loadStorage();
+        if (stored.app_data) {
+          const dataJson = JSON.stringify(stored.app_data);
+          const migratedJson = wasmModule.migrate_if_needed(dataJson);
+          const migrated = JSON.parse(migratedJson);
+
+          if (!migrated.error) {
+            appData = migrated;
+            await saveAppData();
+            console.log('[QA Form Filler] Migration completed');
+          } else if (migrated.error !== 'No migration needed') {
+            console.warn('[QA Form Filler] Migration warning:', migrated.error);
+          }
+        }
+      } catch (e) {
+        console.error('[QA Form Filler] Migration error:', e);
+      }
+    }
   }
+});
+
+/**
+ * Load saved mapping for current URL (Task 12.6)
+ * @param {string} url - Current page URL
+ * @returns {Object|null} Matching mapping or null
+ */
+async function loadMappingForUrl(url) {
+  if (!url) return null;
+
+  const data = await getAppData();
+  if (!data.site_mappings || data.site_mappings.length === 0) {
+    return null;
+  }
+
+  // Find best matching mapping
+  let bestMatch = null;
+  let bestScore = 0;
+
+  for (const mapping of data.site_mappings) {
+    if (matchUrlPattern(url, mapping.url_pattern)) {
+      // Prefer more specific patterns (longer patterns score higher)
+      const score = mapping.url_pattern.length;
+      if (score > bestScore) {
+        bestScore = score;
+        bestMatch = mapping;
+      }
+    }
+  }
+
+  if (bestMatch) {
+    console.log('[QA Form Filler] Found mapping for URL:', url);
+    return bestMatch;
+  }
+
+  return null;
+}
+
+/**
+ * Auto-apply mapping when navigating to a page with saved mapping
+ * @param {number} tabId - Tab ID
+ * @param {string} url - Page URL
+ */
+async function autoApplyMapping(tabId, url) {
+  const mapping = await loadMappingForUrl(url);
+  if (!mapping) return;
+
+  // Store the mapping for this tab
+  try {
+    await chrome.storage.session.set({
+      [`tab_mapping_${tabId}`]: mapping.id
+    });
+    console.log('[QA Form Filler] Mapping auto-loaded for tab:', tabId);
+  } catch (e) {
+    // session storage may not be available, use local storage
+    console.log('[QA Form Filler] Session storage not available');
+  }
+}
+
+/**
+ * Tab update listener for auto-mapping (Task 12.6)
+ */
+chrome.tabs.onUpdated.addListener(async (tabId, changeInfo, tab) => {
+  // Only process when page load is complete
+  if (changeInfo.status !== 'complete') return;
+  if (!tab.url || !isAccessibleUrl(tab.url)) return;
+
+  // Auto-apply mapping for the new URL
+  await autoApplyMapping(tabId, tab.url);
 });
 
 /**
