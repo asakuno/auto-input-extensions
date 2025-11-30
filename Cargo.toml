@@ -49,3 +49,8 @@ wasm-bindgen-test = "0.3"
 lto = true
 codegen-units = 1
 opt-level = "z"
+panic = "abort"
+strip = true
+
+[profile.release.package."*"]
+opt-level = "z"

@@ -53,21 +53,10 @@ cp "$WASM_OUTPUT/content_wasm_pkg/content_wasm_bg.wasm" "$WASM_OUTPUT/"
 cp "$WASM_OUTPUT/worker_wasm_pkg/worker_wasm.js" "$WASM_OUTPUT/"
 cp "$WASM_OUTPUT/worker_wasm_pkg/worker_wasm_bg.wasm" "$WASM_OUTPUT/"
 
-# Optimize WASM files in release mode
-if [ "$BUILD_MODE" = "release" ]; then
-    echo ""
-    echo "Optimizing WASM files with wasm-opt..."
-
-    if command -v wasm-opt &> /dev/null; then
-        for wasm_file in "$WASM_OUTPUT"/*.wasm; do
-            echo "Optimizing $(basename "$wasm_file")..."
-            wasm-opt -Oz --strip-debug "$wasm_file" -o "$wasm_file.optimized"
-            mv "$wasm_file.optimized" "$wasm_file"
-        done
-    else
-        echo "Warning: wasm-opt not found, skipping optimization"
-    fi
-fi
+# Note: wasm-opt is disabled in Cargo.toml due to version compatibility issues.
+# Rust's built-in optimizations (LTO, opt-level=z, etc.) provide sufficient size reduction.
+# If a compatible wasm-opt is available, you can enable it in the Cargo.toml files
+# by removing [package.metadata.wasm-pack.profile.release] sections.
 
 # Clean up temporary package directories
 rm -rf "$WASM_OUTPUT"/*_pkg

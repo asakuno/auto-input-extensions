@@ -226,16 +226,60 @@ impl MappingService {
             return true;
         }
 
-        // Convert pattern to regex
-        let regex_pattern = Self::pattern_to_regex(pattern);
-        if let Ok(re) = regex::Regex::new(&regex_pattern) {
-            return re.is_match(url);
-        }
-
-        false
+        // Fast path: simple wildcard matching without regex
+        // This is much faster for the common case of patterns like "https://example.com/*"
+        Self::simple_wildcard_match(url, pattern)
     }
 
-    /// Convert a URL pattern to a regex pattern
+    /// Simple wildcard matching without regex compilation
+    ///
+    /// Supports:
+    /// - `*` matches any sequence of characters
+    /// - All other characters match literally
+    ///
+    /// This is significantly faster than regex for simple patterns
+    fn simple_wildcard_match(text: &str, pattern: &str) -> bool {
+        let text_bytes = text.as_bytes();
+        let pattern_bytes = pattern.as_bytes();
+
+        let mut ti = 0; // text index
+        let mut pi = 0; // pattern index
+        let mut star_pi: Option<usize> = None; // position of last * in pattern
+        let mut star_ti: Option<usize> = None; // position in text when * was matched
+
+        while ti < text_bytes.len() {
+            if pi < pattern_bytes.len() && (pattern_bytes[pi] == b'*') {
+                // Found *, remember position and try to match zero characters
+                star_pi = Some(pi);
+                star_ti = Some(ti);
+                pi += 1;
+            } else if pi < pattern_bytes.len()
+                && (pattern_bytes[pi] == text_bytes[ti] || pattern_bytes[pi] == b'?')
+            {
+                // Characters match, advance both
+                ti += 1;
+                pi += 1;
+            } else if let (Some(spi), Some(sti)) = (star_pi, star_ti) {
+                // Mismatch after *, backtrack and try matching one more char with *
+                pi = spi + 1;
+                star_ti = Some(sti + 1);
+                ti = sti + 1;
+            } else {
+                // No match and no * to backtrack to
+                return false;
+            }
+        }
+
+        // Skip remaining *s in pattern
+        while pi < pattern_bytes.len() && pattern_bytes[pi] == b'*' {
+            pi += 1;
+        }
+
+        pi == pattern_bytes.len()
+    }
+
+    /// Convert a URL pattern to a regex pattern (kept for complex patterns if needed in future)
+    #[allow(dead_code)]
     fn pattern_to_regex(pattern: &str) -> String {
         let mut result = String::from("^");
 

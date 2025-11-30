@@ -9,19 +9,37 @@ description = "Core business logic for QA Form Filler Chrome extension"
 [lib]
 crate-type = ["cdylib", "rlib"]
 
+[features]
+default = []
+# Full feature set for worker-wasm (includes crypto)
+full = ["crypto", "parser"]
+# Crypto features for worker-wasm only
+crypto = ["dep:aes-gcm", "dep:argon2"]
+# Parser features for popup-wasm
+parser = ["dep:csv"]
+# All features (for testing)
+all = ["crypto", "parser"]
+
 [dependencies]
 serde.workspace = true
 serde_json.workspace = true
 uuid.workspace = true
 chrono.workspace = true
-aes-gcm.workspace = true
-argon2.workspace = true
 rand.workspace = true
 getrandom.workspace = true
-csv.workspace = true
 regex.workspace = true
 once_cell.workspace = true
 thiserror.workspace = true
 
+# Optional crypto dependencies (large size impact)
+aes-gcm = { workspace = true, optional = true }
+argon2 = { workspace = true, optional = true }
+
+# Optional parser dependencies
+csv = { workspace = true, optional = true }
+
 [dev-dependencies]
 wasm-bindgen-test.workspace = true
+aes-gcm.workspace = true
+argon2.workspace = true
+csv.workspace = true
