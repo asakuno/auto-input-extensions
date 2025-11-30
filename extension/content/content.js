@@ -272,16 +272,29 @@ async function fillField(instruction, delayMs = 0) {
 
 /**
  * Fill multiple fields
+ * @param {Array} instructions - Fill instructions
+ * @param {number} defaultDelayMs - Default delay between fields (0 for maximum speed)
+ * @returns {Object} Fill result with success/skip counts and results array
  */
 async function fillForm(instructions, defaultDelayMs = 0) {
   let successCount = 0;
   let skipCount = 0;
   const results = [];
 
-  for (const instruction of instructions) {
-    const result = await fillField(instruction, instruction.delay_ms || defaultDelayMs);
+  for (let i = 0; i < instructions.length; i++) {
+    const instruction = instructions[i];
+
+    // Apply delay between fields (not before the first field)
+    if (i > 0 && defaultDelayMs > 0) {
+      await new Promise(resolve => setTimeout(resolve, defaultDelayMs));
+    }
+
+    const result = await fillField(instruction, 0); // Individual delay already applied above
     results.push({
       selector: instruction.selector,
+      field_id: instruction.field_id,
+      field_label: instruction.field_label,
+      value: instruction.value,
       ...result
     });
 

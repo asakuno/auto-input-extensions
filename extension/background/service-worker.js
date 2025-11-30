@@ -187,13 +187,33 @@ async function handleMessage(message, sender) {
       }
 
       // Build fill instructions
-      // TODO: Use WASM for this processing
-      const instructions = fillDataset.fields.map(field => ({
-        selector: `[name="${field.label}"], #${field.label}`,
-        action: getActionForFieldType(field.field_type),
-        value: field.value.type === 'static' ? field.value.value : generateDynamicValue(field.value.rule),
-        delay_ms: data.settings.default_delay_ms
-      }));
+      const instructions = fillDataset.fields.map(field => {
+        let value;
+        if (field.value.type === 'static') {
+          value = field.value.value;
+        } else {
+          // For dynamic values, use stored sequence state if available
+          const rule = field.value.rule;
+          if (rule.type === 'sequence') {
+            const currentState = data.sequence_states[field.id];
+            value = generateDynamicValue({
+              ...rule,
+              current: currentState !== undefined ? currentState : rule.current
+            });
+          } else {
+            value = generateDynamicValue(rule);
+          }
+        }
+
+        return {
+          selector: `[name="${field.label}"], #${field.label}`,
+          action: getActionForFieldType(field.field_type),
+          value,
+          delay_ms: data.settings.default_delay_ms,
+          field_id: field.id,
+          field_label: field.label
+        };
+      });
 
       try {
         const result = await chrome.tabs.sendMessage(sender.tab.id, {
@@ -201,7 +221,55 @@ async function handleMessage(message, sender) {
           instructions,
           delayMs: data.settings.default_delay_ms
         });
-        return { success: true, ...result };
+
+        // Update sequence states from result
+        if (result.sequenceUpdates && result.sequenceUpdates.length > 0) {
+          for (const update of result.sequenceUpdates) {
+            data.sequence_states[update.field_id] = update.new_value;
+          }
+        } else {
+          // If no sequenceUpdates from content script, update locally for sequence rules
+          for (const field of fillDataset.fields) {
+            if (field.value.type === 'dynamic' && field.value.rule.type === 'sequence') {
+              const currentState = data.sequence_states[field.id];
+              const rule = field.value.rule;
+              const nextValue = (currentState !== undefined ? currentState : rule.current) + rule.increment;
+              data.sequence_states[field.id] = nextValue;
+            }
+          }
+        }
+
+        // Create and save history entry (Task 15.4)
+        const historyEntry = {
+          id: crypto.randomUUID(),
+          url: sender.tab.url || '',
+          dataset_id: fillDataset.id,
+          dataset_name: fillDataset.name,
+          filled_values: instructions.map((inst, index) => ({
+            field_label: inst.field_label || `Field ${index + 1}`,
+            value: inst.value,
+            selector: inst.selector,
+            success: result.results?.[index]?.success !== false
+          })),
+          success_count: result.successCount || 0,
+          skip_count: result.skipCount || 0,
+          executed_at: new Date().toISOString()
+        };
+
+        // Add to history
+        data.history.unshift(historyEntry);
+        // Enforce max count
+        if (data.history.length > data.settings.history_max_count) {
+          data.history = data.history.slice(0, data.settings.history_max_count);
+        }
+
+        // Save updated data
+        await saveAppData();
+
+        // Update last used dataset
+        lastUsedDatasetId = fillDataset.id;
+
+        return { success: true, ...result, historyId: historyEntry.id };
       } catch (error) {
         return { success: false, error: error.message };
       }
