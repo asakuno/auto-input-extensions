@@ -71,21 +71,22 @@ function isQuotaExceededError(error) {
 
 /**
  * Initialize the WASM module
+ *
+ * Note: Service Workers cannot use dynamic import() due to HTML spec restrictions.
+ * (See W3C ServiceWorker spec issue #1356)
+ *
+ * For now, we implement core functionality in pure JavaScript within the service worker.
+ * WASM is only used in popup and content scripts where dynamic import is supported.
  */
 async function initWasm() {
   if (isInitialized) return true;
 
-  try {
-    const wasm = await import('./wasm/worker_wasm.js');
-    await wasm.default();
-    wasmModule = wasm;
-    isInitialized = true;
-    console.log('[QA Form Filler] Service Worker WASM initialized');
-    return true;
-  } catch (error) {
-    console.error('[QA Form Filler] Failed to initialize WASM:', error);
-    return false;
-  }
+  // Service Workers cannot use dynamic import() for WASM modules
+  // Mark as initialized and use JavaScript fallbacks for all operations
+  isInitialized = true;
+  wasmModule = null;
+  console.log('[QA Form Filler] Service Worker initialized (JS mode - WASM not available in Service Workers)');
+  return true;
 }
 
 /**
