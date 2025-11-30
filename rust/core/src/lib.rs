@@ -16,8 +16,6 @@ pub use models::*;
 
 #[cfg(test)]
 mod tests {
-    use super::*;
-
     #[test]
     fn test_core_library_exports() {
         // This test verifies that the core library modules are properly exported
