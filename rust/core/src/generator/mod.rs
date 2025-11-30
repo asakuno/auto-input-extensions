@@ -33,6 +33,9 @@ pub enum GeneratorError {
 
     #[error("Invalid timestamp format: {0}")]
     InvalidTimestampFormat(String),
+
+    #[error("Sequence overflow: current value {current} with increment {increment} would exceed i64 range")]
+    SequenceOverflow { current: i64, increment: i64 },
 }
 
 /// Dynamic value generator
@@ -60,8 +63,16 @@ impl DynamicValueGenerator {
                 ..
             } => {
                 let current_value = sequence_state.unwrap_or(*current);
+
+                // オーバーフローチェック
+                let new_state = current_value.checked_add(*increment)
+                    .ok_or(GeneratorError::SequenceOverflow {
+                        current: current_value,
+                        increment: *increment,
+                    })?;
+
                 let value = format!("{}{}{}", prefix, current_value, suffix);
-                let new_state = current_value + increment;
+
                 Ok(GenerateResult {
                     value,
                     new_sequence_state: Some(new_state),
@@ -493,5 +504,33 @@ mod tests {
         let result2 = DynamicValueGenerator::generate(&rule, None).unwrap();
 
         assert_ne!(result1.value, result2.value);
+    }
+
+    #[test]
+    fn test_sequence_overflow_positive() {
+        let rule = DynamicRule::Sequence {
+            prefix: "id_".to_string(),
+            suffix: "".to_string(),
+            start: i64::MAX - 5,
+            increment: 10,
+            current: i64::MAX - 5,
+        };
+
+        let result = DynamicValueGenerator::generate(&rule, None);
+        assert!(matches!(result, Err(GeneratorError::SequenceOverflow { .. })));
+    }
+
+    #[test]
+    fn test_sequence_overflow_negative() {
+        let rule = DynamicRule::Sequence {
+            prefix: "id_".to_string(),
+            suffix: "".to_string(),
+            start: i64::MIN + 5,
+            increment: -10,
+            current: i64::MIN + 5,
+        };
+
+        let result = DynamicValueGenerator::generate(&rule, None);
+        assert!(matches!(result, Err(GeneratorError::SequenceOverflow { .. })));
     }
 }

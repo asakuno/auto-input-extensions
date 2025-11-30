@@ -37,7 +37,9 @@ const SENSITIVE_MASK: &str = "*****";
 /// # Returns
 /// CSV string containing the exported data
 pub fn export_csv(datasets: &[DataSet], options: &ExportOptions) -> String {
-    let mut writer = csv::Writer::from_writer(vec![]);
+    let mut writer = csv::WriterBuilder::new()
+        .quote_style(csv::QuoteStyle::Necessary)
+        .from_writer(vec![]);
 
     // Write header
     writer.write_record(&CSV_HEADERS).expect("Failed to write CSV header");
@@ -76,6 +78,9 @@ pub fn import_csv(content: &str) -> Result<ImportResult, ImportError> {
     let mut reader = csv::ReaderBuilder::new()
         .has_headers(true)
         .flexible(true)
+        .quote(b'"')
+        .escape(None)
+        .double_quote(true)
         .from_reader(content.as_bytes());
 
     // Verify headers
@@ -961,5 +966,170 @@ Test,Field,text,dynamic,not_a_valid_rule"#;
     fn test_parse_charset_invalid() {
         let result = parse_charset("xyz");
         assert!(matches!(result, Err(ParseError::InvalidValue { .. })));
+    }
+
+    // ========================================
+    // Special characters handling tests
+    // ========================================
+
+    #[test]
+    fn test_csv_with_quotes_in_values() {
+        let dataset = DataSet {
+            id: "test-id".to_string(),
+            name: r#"Dataset with "quotes""#.to_string(),
+            description: None,
+            fields: vec![FieldValue {
+                id: "field-1".to_string(),
+                label: r#"Label "with" quotes"#.to_string(),
+                value: FieldValueType::Static {
+                    value: r#"Value "also" with quotes"#.to_string(),
+                },
+                field_type: FieldType::Text,
+            }],
+            tags: vec![],
+            is_template: false,
+            created_at: "2025-01-01T00:00:00Z".to_string(),
+            updated_at: "2025-01-01T00:00:00Z".to_string(),
+        };
+
+        let csv = export_csv(&[dataset.clone()], &ExportOptions::default());
+        let imported = import_csv(&csv).unwrap();
+
+        assert_eq!(imported.datasets.len(), 1);
+        assert_eq!(imported.datasets[0].name, dataset.name);
+        assert_eq!(imported.datasets[0].fields.len(), 1);
+        assert_eq!(imported.datasets[0].fields[0].label, dataset.fields[0].label);
+
+        if let FieldValueType::Static { value } = &imported.datasets[0].fields[0].value {
+            if let FieldValueType::Static { value: expected } = &dataset.fields[0].value {
+                assert_eq!(value, expected);
+            }
+        } else {
+            panic!("Expected Static value");
+        }
+    }
+
+    #[test]
+    fn test_csv_with_commas_in_values() {
+        let dataset = DataSet {
+            id: "test-id".to_string(),
+            name: "Dataset, with comma".to_string(),
+            description: None,
+            fields: vec![FieldValue {
+                id: "field-1".to_string(),
+                label: "Label, also with comma".to_string(),
+                value: FieldValueType::Static {
+                    value: "Value, also, with, commas".to_string(),
+                },
+                field_type: FieldType::Text,
+            }],
+            tags: vec![],
+            is_template: false,
+            created_at: "2025-01-01T00:00:00Z".to_string(),
+            updated_at: "2025-01-01T00:00:00Z".to_string(),
+        };
+
+        let csv = export_csv(&[dataset.clone()], &ExportOptions::default());
+        let imported = import_csv(&csv).unwrap();
+
+        assert_eq!(imported.datasets.len(), 1);
+        assert_eq!(imported.datasets[0].name, dataset.name);
+        assert_eq!(imported.datasets[0].fields[0].label, dataset.fields[0].label);
+
+        if let FieldValueType::Static { value } = &imported.datasets[0].fields[0].value {
+            if let FieldValueType::Static { value: expected } = &dataset.fields[0].value {
+                assert_eq!(value, expected);
+            }
+        }
+    }
+
+    #[test]
+    fn test_csv_with_newlines_in_values() {
+        let dataset = DataSet {
+            id: "test-id".to_string(),
+            name: "Test Dataset".to_string(),
+            description: None,
+            fields: vec![FieldValue {
+                id: "field-1".to_string(),
+                label: "Multi-line".to_string(),
+                value: FieldValueType::Static {
+                    value: "Line 1\nLine 2\nLine 3".to_string(),
+                },
+                field_type: FieldType::Textarea,
+            }],
+            tags: vec![],
+            is_template: false,
+            created_at: "2025-01-01T00:00:00Z".to_string(),
+            updated_at: "2025-01-01T00:00:00Z".to_string(),
+        };
+
+        let csv = export_csv(&[dataset.clone()], &ExportOptions::default());
+        let imported = import_csv(&csv).unwrap();
+
+        assert_eq!(imported.datasets.len(), 1);
+        assert_eq!(imported.datasets[0].fields.len(), 1);
+
+        if let FieldValueType::Static { value } = &imported.datasets[0].fields[0].value {
+            if let FieldValueType::Static { value: expected } = &dataset.fields[0].value {
+                assert_eq!(value, expected);
+            }
+        } else {
+            panic!("Expected Static value");
+        }
+    }
+
+    #[test]
+    fn test_csv_with_all_special_chars_combined() {
+        let dataset = DataSet {
+            id: "test-id".to_string(),
+            name: r#"Dataset "with" all, special
+chars"#.to_string(),
+            description: None,
+            fields: vec![FieldValue {
+                id: "field-1".to_string(),
+                label: r#"Label, with "quotes" and
+newlines"#.to_string(),
+                value: FieldValueType::Static {
+                    value: r#"Value with "quotes", commas,
+and newlines all together"#.to_string(),
+                },
+                field_type: FieldType::Textarea,
+            }],
+            tags: vec![],
+            is_template: false,
+            created_at: "2025-01-01T00:00:00Z".to_string(),
+            updated_at: "2025-01-01T00:00:00Z".to_string(),
+        };
+
+        let csv = export_csv(&[dataset.clone()], &ExportOptions::default());
+        let imported = import_csv(&csv).unwrap();
+
+        assert_eq!(imported.datasets.len(), 1);
+        assert_eq!(imported.datasets[0].name, dataset.name);
+        assert_eq!(imported.datasets[0].fields[0].label, dataset.fields[0].label);
+
+        if let FieldValueType::Static { value } = &imported.datasets[0].fields[0].value {
+            if let FieldValueType::Static { value: expected } = &dataset.fields[0].value {
+                assert_eq!(value, expected);
+            }
+        }
+    }
+
+    #[test]
+    fn test_csv_import_with_escaped_quotes() {
+        // RFC 4180: quotes inside quoted fields are escaped by doubling them
+        let csv = r#"dataset_name,field_label,field_type,value_type,value
+"Test Dataset","Field with ""quotes""",text,static,"Value with ""quotes"""
+"#;
+
+        let result = import_csv(csv).unwrap();
+
+        assert_eq!(result.datasets.len(), 1);
+        assert_eq!(result.datasets[0].fields.len(), 1);
+        assert_eq!(result.datasets[0].fields[0].label, r#"Field with "quotes""#);
+
+        if let FieldValueType::Static { value } = &result.datasets[0].fields[0].value {
+            assert_eq!(value, r#"Value with "quotes""#);
+        }
     }
 }

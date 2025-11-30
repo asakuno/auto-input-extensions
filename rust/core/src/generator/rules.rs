@@ -4,8 +4,12 @@ use crate::models::CharsetFlags;
 use chrono::{Local, Timelike, Datelike};
 use rand::Rng;
 use uuid::Uuid;
+use regex::Regex;
+use once_cell::sync::Lazy;
 
 use super::{GenerateResult, GeneratorError};
+
+use crate::models::{MAX_RANDOM_STRING_LENGTH, MIN_RANDOM_STRING_LENGTH};
 
 // Character sets for random string generation
 const UPPERCASE: &str = "ABCDEFGHIJKLMNOPQRSTUVWXYZ";
@@ -19,7 +23,7 @@ pub fn generate_random_string(
     charset: &CharsetFlags,
 ) -> Result<GenerateResult, GeneratorError> {
     // Validate length
-    if length == 0 || length > 100 {
+    if length < MIN_RANDOM_STRING_LENGTH || length > MAX_RANDOM_STRING_LENGTH {
         return Err(GeneratorError::InvalidLength(length));
     }
 
@@ -76,6 +80,11 @@ pub fn generate_random_number(min: i64, max: i64) -> Result<GenerateResult, Gene
     })
 }
 
+// サポートするトークンの定義
+static VALID_TOKENS: Lazy<Regex> = Lazy::new(|| {
+    Regex::new(r"^(?:YYYY|MM|DD|HH|mm|ss|[^A-Za-z])*$").unwrap()
+});
+
 /// Generate a timestamp based on format string
 ///
 /// Supported format tokens:
@@ -86,8 +95,21 @@ pub fn generate_random_number(min: i64, max: i64) -> Result<GenerateResult, Gene
 /// - mm: 2-digit minute (00-59)
 /// - ss: 2-digit second (00-59)
 pub fn generate_timestamp(format: &str) -> Result<GenerateResult, GeneratorError> {
+    // フォーマット文字列の検証
+    if !VALID_TOKENS.is_match(format) {
+        return Err(GeneratorError::InvalidTimestampFormat(format.to_string()));
+    }
+
+    // 空文字列チェック
+    if format.is_empty() {
+        return Err(GeneratorError::InvalidTimestampFormat(
+            "Format string cannot be empty".to_string()
+        ));
+    }
+
     let now = Local::now();
 
+    // トークンを順番に処理（長いトークンから先に処理）
     let value = format
         .replace("YYYY", &format!("{:04}", now.year()))
         .replace("MM", &format!("{:02}", now.month()))
@@ -210,5 +232,23 @@ mod tests {
 
         // Verify it's version 4
         assert_eq!(parsed.unwrap().get_version_num(), 4);
+    }
+
+    #[test]
+    fn test_invalid_format_string() {
+        let result = generate_timestamp("MMMMM");
+        assert!(result.is_err());
+    }
+
+    #[test]
+    fn test_empty_format_string() {
+        let result = generate_timestamp("");
+        assert!(result.is_err());
+    }
+
+    #[test]
+    fn test_mixed_valid_invalid_tokens() {
+        let result = generate_timestamp("YYYY-ZZ-DD");
+        assert!(result.is_err());
     }
 }

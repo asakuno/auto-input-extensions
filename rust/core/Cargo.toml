@@ -20,6 +20,7 @@ rand.workspace = true
 getrandom.workspace = true
 csv.workspace = true
 regex.workspace = true
+once_cell.workspace = true
 thiserror.workspace = true
 
 [dev-dependencies]
