@@ -235,24 +235,38 @@ async function handleMessage(message, sender) {
       return { success: true };
 
     case 'detect_fields':
-      // Forward to content script
-      if (sender.tab?.id) {
-        // First ensure content script is injected
-        const injectionResult = await ensureContentScriptInjected(sender.tab.id);
-        if (!injectionResult.success) {
-          return { fields: [], error: injectionResult.error };
-        }
+      // Get tab ID - either from sender (content script) or message (popup)
+      let tabId = message.tabId || sender.tab?.id;
 
+      // If no tab ID provided, get active tab (for popup)
+      if (!tabId) {
         try {
-          const response = await chrome.tabs.sendMessage(sender.tab.id, { action: 'scan_fields' });
-          return response;
+          const [activeTab] = await chrome.tabs.query({ active: true, currentWindow: true });
+          tabId = activeTab?.id;
         } catch (error) {
-          const errorMsg = getContentScriptErrorMessage(error);
-          logError(ErrorType.CONTENT_SCRIPT, error, { action: 'detect_fields', tabId: sender.tab.id });
-          return { fields: [], error: errorMsg };
+          logError(ErrorType.UNEXPECTED, error, { action: 'detect_fields' });
+          return { fields: [], error: 'アクティブなタブの取得に失敗しました' };
         }
       }
-      return { fields: [], error: 'タブ情報が取得できません' };
+
+      if (!tabId) {
+        return { fields: [], error: 'タブ情報が取得できません' };
+      }
+
+      // First ensure content script is injected
+      const injectionResult = await ensureContentScriptInjected(tabId);
+      if (!injectionResult.success) {
+        return { fields: [], error: injectionResult.error };
+      }
+
+      try {
+        const response = await chrome.tabs.sendMessage(tabId, { action: 'scan_fields' });
+        return response;
+      } catch (error) {
+        const errorMsg = getContentScriptErrorMessage(error);
+        logError(ErrorType.CONTENT_SCRIPT, error, { action: 'detect_fields', tabId });
+        return { fields: [], error: errorMsg };
+      }
 
     case 'fill_form':
       if (!sender.tab?.id) {
