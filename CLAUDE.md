@@ -15,6 +15,9 @@ Kiro-style Spec Driven Development implementation on AI-DLC (AI Development Life
 
 ### Active Specifications
 - **qa-form-filler**: QA業務向けWebフォーム自動入力Chrome拡張機能（Rust/WASM） - Phase: initialized
+- **auto-field-mapping**: フォームフィールドとデータセットの自動マッピング機能 - Phase: requirements-generated
+- **auto-dataset-creation**: 検出フォームフィールドからデータセットフィールドを自動生成 - Phase: requirements-generated
+- **user-guide**: 拡張機能の使い方を説明するユーザーガイドページ - Phase: requirements-generated
 - Use `/kiro:spec-status [feature-name]` to check progress
 
 ## Development Guidelines
