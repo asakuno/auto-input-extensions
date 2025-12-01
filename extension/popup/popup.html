@@ -102,13 +102,21 @@
       <section class="section" aria-labelledby="dataset-section-title">
         <div class="section-header">
           <h2 id="dataset-section-title">データセット</h2>
-          <button id="new-dataset-btn" class="btn btn-ghost btn-small">
-            <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-              <line x1="12" y1="5" x2="12" y2="19"/>
-              <line x1="5" y1="12" x2="19" y2="12"/>
-            </svg>
-            新規作成
-          </button>
+          <div class="section-header-actions">
+            <button id="create-from-detected-btn" class="btn btn-ghost btn-small" title="検出フィールドからデータセットを自動生成">
+              <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/>
+              </svg>
+              自動生成
+            </button>
+            <button id="new-dataset-btn" class="btn btn-ghost btn-small">
+              <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <line x1="12" y1="5" x2="12" y2="19"/>
+                <line x1="5" y1="12" x2="19" y2="12"/>
+              </svg>
+              新規作成
+            </button>
+          </div>
         </div>
 
         <div class="search-filter">

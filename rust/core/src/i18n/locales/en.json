@@ -17,7 +17,14 @@
       "search_placeholder": "Search datasets",
       "sort_name": "Sort by Name",
       "sort_updated": "Sort by Updated",
-      "sort_created": "Sort by Created"
+      "sort_created": "Sort by Created",
+      "create_from_detected": "Create Dataset from Detected Fields",
+      "create_from_detected_button": "Create from Detected",
+      "excluded_message": "{count} system fields excluded",
+      "no_generatable_fields": "No generatable fields",
+      "auto_generated_indicator": "Auto-generated",
+      "original_name_tooltip": "Original field name: {name}",
+      "default_field_label": "Field {index}"
     },
     "field": {
       "label_placeholder": "Enter label",
@@ -270,5 +277,24 @@
     "form_field_error": "{field} has an error",
     "navigation_menu": "Navigation menu",
     "main_content": "Main content"
+  },
+  "autocomplete": {
+    "email": "Email Address",
+    "tel": "Phone Number",
+    "tel-national": "Phone Number",
+    "name": "Full Name",
+    "given-name": "First Name",
+    "family-name": "Last Name",
+    "username": "Username",
+    "current-password": "Password",
+    "new-password": "New Password",
+    "postal-code": "Postal Code",
+    "address-line1": "Address Line 1",
+    "address-line2": "Address Line 2",
+    "street-address": "Street Address",
+    "bday": "Date of Birth",
+    "organization": "Organization",
+    "cc-name": "Card Holder Name",
+    "cc-number": "Card Number"
   }
 }

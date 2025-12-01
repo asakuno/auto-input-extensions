@@ -17,7 +17,14 @@
       "search_placeholder": "データセットを検索",
       "sort_name": "名前順",
       "sort_updated": "更新日時順",
-      "sort_created": "作成日時順"
+      "sort_created": "作成日時順",
+      "create_from_detected": "検出フィールドからデータセットを作成",
+      "create_from_detected_button": "検出フィールドから作成",
+      "excluded_message": "{count}件のシステムフィールドを除外しました",
+      "no_generatable_fields": "生成可能なフィールドがありません",
+      "auto_generated_indicator": "自動生成",
+      "original_name_tooltip": "元のフィールド名: {name}",
+      "default_field_label": "フィールド {index}"
     },
     "field": {
       "label_placeholder": "ラベルを入力",
@@ -270,5 +277,24 @@
     "form_field_error": "{field}にエラーがあります",
     "navigation_menu": "ナビゲーションメニュー",
     "main_content": "メインコンテンツ"
+  },
+  "autocomplete": {
+    "email": "メールアドレス",
+    "tel": "電話番号",
+    "tel-national": "電話番号",
+    "name": "氏名",
+    "given-name": "名",
+    "family-name": "姓",
+    "username": "ユーザー名",
+    "current-password": "パスワード",
+    "new-password": "新しいパスワード",
+    "postal-code": "郵便番号",
+    "address-line1": "住所1",
+    "address-line2": "住所2",
+    "street-address": "番地",
+    "bday": "生年月日",
+    "organization": "会社名",
+    "cc-name": "カード名義",
+    "cc-number": "カード番号"
   }
 }

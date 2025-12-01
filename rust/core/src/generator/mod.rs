@@ -2,10 +2,14 @@
 //!
 //! This module generates dynamic values like sequences, random strings,
 //! timestamps, and UUIDs.
+//!
+//! It also provides dataset field auto-generation from detected form fields.
 
 mod rules;
+mod dataset_generator;
 
 pub use rules::*;
+pub use dataset_generator::*;
 
 use crate::models::DynamicRule;
 use thiserror::Error;

@@ -9,6 +9,7 @@
 //! - Import/Export operations
 //! - Onboarding
 
+use qa_form_filler_core::generator::{DatasetGenerator, GenerationResult};
 use qa_form_filler_core::i18n::{I18nService, Locale};
 use qa_form_filler_core::mapping::MappingService;
 use qa_form_filler_core::models::{DataSet, DetectedField, FieldValue};
@@ -440,6 +441,51 @@ pub fn get_onboarding_steps() -> String {
 }
 
 // =============================================================================
+// Dataset Auto-Generation
+// =============================================================================
+
+/// Generate dataset fields from detected form fields
+///
+/// # Arguments
+/// * `detected_fields_json` - JSON string of detected fields array
+/// * `locale` - Locale string ("ja" or "en")
+///
+/// # Returns
+/// JSON string with GenerationResult containing:
+/// - fields: Array of GeneratedField objects
+/// - excluded_count: Number of excluded system/hidden fields
+/// - errors: Array of error messages
+#[wasm_bindgen]
+pub fn generate_dataset_fields(detected_fields_json: &str, locale: &str) -> String {
+    // Parse detected fields
+    let detected: Result<Vec<DetectedField>, _> = serde_json::from_str(detected_fields_json);
+
+    match detected {
+        Ok(fields) => {
+            // Parse locale
+            let locale_enum = Locale::from_str(locale).unwrap_or(Locale::Ja);
+
+            // Generate fields
+            let result = DatasetGenerator::generate(fields, locale_enum);
+
+            // Serialize result
+            serde_json::to_string(&result)
+                .unwrap_or_else(|e| format!(r#"{{"error":"Serialization error: {}","fields":[],"excluded_count":0,"errors":[]}}"#, e))
+        }
+        Err(e) => {
+            // Return error result
+            let error_result = GenerationResult {
+                fields: vec![],
+                excluded_count: 0,
+                errors: vec![format!("JSON parse error: {}", e)],
+            };
+            serde_json::to_string(&error_result)
+                .unwrap_or_else(|_| r#"{"error":"Fatal error","fields":[],"excluded_count":0,"errors":[]}"#.to_string())
+        }
+    }
+}
+
+// =============================================================================
 // Tests
 // =============================================================================
 
@@ -680,6 +726,107 @@ mod tests {
             let desc = t(&step.description_key, None);
             assert_ne!(title, step.title_key);
             assert_ne!(desc, step.description_key);
+        }
+    }
+
+    // =========================================================================
+    // Dataset Auto-Generation Tests
+    // =========================================================================
+
+    #[test]
+    fn test_generate_dataset_fields_basic() {
+        let detected_json = r##"[
+            {"temp_id":"t1","tag_name":"input","input_type":"email","name":"email","id":null,"placeholder":null,"label_text":"メールアドレス","autocomplete":null,"is_hidden":false,"css_selector":"#email"},
+            {"temp_id":"t2","tag_name":"input","input_type":"password","name":"password","id":null,"placeholder":null,"label_text":"パスワード","autocomplete":null,"is_hidden":false,"css_selector":"#password"}
+        ]"##;
+
+        let result = generate_dataset_fields(detected_json, "ja");
+        let generation_result: GenerationResult = serde_json::from_str(&result).unwrap();
+
+        assert_eq!(generation_result.fields.len(), 2);
+        assert_eq!(generation_result.excluded_count, 0);
+        assert!(generation_result.errors.is_empty());
+        assert_eq!(generation_result.fields[0].field_value.label, "メールアドレス");
+        assert_eq!(generation_result.fields[1].field_value.label, "パスワード");
+    }
+
+    #[test]
+    fn test_generate_dataset_fields_excludes_hidden() {
+        let detected_json = r##"[
+            {"temp_id":"t1","tag_name":"input","input_type":"text","name":"name","id":null,"placeholder":null,"label_text":"Name","autocomplete":null,"is_hidden":false,"css_selector":"#name"},
+            {"temp_id":"t2","tag_name":"input","input_type":"hidden","name":"csrf","id":null,"placeholder":null,"label_text":null,"autocomplete":null,"is_hidden":false,"css_selector":"#csrf"},
+            {"temp_id":"t3","tag_name":"input","input_type":"submit","name":null,"id":null,"placeholder":null,"label_text":null,"autocomplete":null,"is_hidden":false,"css_selector":"#submit"}
+        ]"##;
+
+        let result = generate_dataset_fields(detected_json, "en");
+        let generation_result: GenerationResult = serde_json::from_str(&result).unwrap();
+
+        assert_eq!(generation_result.fields.len(), 1);
+        assert_eq!(generation_result.excluded_count, 2);
+        assert_eq!(generation_result.fields[0].field_value.label, "Name");
+    }
+
+    #[test]
+    fn test_generate_dataset_fields_with_autocomplete() {
+        let detected_json = r##"[
+            {"temp_id":"t1","tag_name":"input","input_type":"email","name":null,"id":null,"placeholder":null,"label_text":null,"autocomplete":"email","is_hidden":false,"css_selector":"#email"}
+        ]"##;
+
+        let result = generate_dataset_fields(detected_json, "ja");
+        let generation_result: GenerationResult = serde_json::from_str(&result).unwrap();
+
+        assert_eq!(generation_result.fields.len(), 1);
+        assert_eq!(generation_result.fields[0].field_value.label, "メールアドレス");
+        assert_eq!(generation_result.fields[0].label_source, "autocomplete");
+    }
+
+    #[test]
+    fn test_generate_dataset_fields_empty_input() {
+        let result = generate_dataset_fields("[]", "ja");
+        let generation_result: GenerationResult = serde_json::from_str(&result).unwrap();
+
+        assert!(generation_result.fields.is_empty());
+        assert_eq!(generation_result.excluded_count, 0);
+    }
+
+    #[test]
+    fn test_generate_dataset_fields_invalid_json() {
+        let result = generate_dataset_fields("invalid json", "ja");
+        let generation_result: GenerationResult = serde_json::from_str(&result).unwrap();
+
+        assert!(generation_result.fields.is_empty());
+        assert!(!generation_result.errors.is_empty());
+        assert!(generation_result.errors[0].contains("parse error"));
+    }
+
+    #[test]
+    fn test_generate_dataset_fields_locale_en() {
+        let detected_json = r##"[
+            {"temp_id":"t1","tag_name":"input","input_type":"tel","name":null,"id":null,"placeholder":null,"label_text":null,"autocomplete":"tel","is_hidden":false,"css_selector":"#tel"}
+        ]"##;
+
+        let result = generate_dataset_fields(detected_json, "en");
+        let generation_result: GenerationResult = serde_json::from_str(&result).unwrap();
+
+        assert_eq!(generation_result.fields[0].field_value.label, "Phone Number");
+    }
+
+    #[test]
+    fn test_generate_dataset_fields_checkbox_default_value() {
+        let detected_json = r##"[
+            {"temp_id":"t1","tag_name":"input","input_type":"checkbox","name":"agree","id":null,"placeholder":null,"label_text":"同意する","autocomplete":null,"is_hidden":false,"css_selector":"#agree"}
+        ]"##;
+
+        let result = generate_dataset_fields(detected_json, "ja");
+        let generation_result: GenerationResult = serde_json::from_str(&result).unwrap();
+
+        assert_eq!(generation_result.fields.len(), 1);
+        // Check that checkbox has "false" as default value
+        let field = &generation_result.fields[0].field_value;
+        if let qa_form_filler_core::models::FieldValueType::Static { value } = &field.value {
+            assert_eq!(value, "false");
+        } else {
+            panic!("Expected static value");
         }
     }
 }

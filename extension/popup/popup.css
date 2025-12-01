@@ -337,6 +337,11 @@ main {
   color: var(--color-text-tertiary);
 }
 
+.section-header-actions {
+  display: flex;
+  gap: var(--space-2);
+}
+
 /* Page Info Card */
 .page-info-card {
   background: var(--color-bg-secondary);
@@ -1576,4 +1581,35 @@ main {
     outline: 3px solid CanvasText;
     outline-offset: 2px;
   }
+}
+
+/* -----------------------------------------------------------------------------
+   Auto-Generated Field Styles
+   ----------------------------------------------------------------------------- */
+
+.field-auto-generated {
+  background: var(--color-accent-subtle);
+  border-left: 2px solid var(--color-accent);
+}
+
+.field-auto-indicator {
+  font-size: var(--font-size-xs);
+  color: var(--color-accent);
+  background: var(--color-accent-muted);
+  padding: 2px 6px;
+  border-radius: var(--radius-sm);
+  white-space: nowrap;
+  cursor: help;
+}
+
+.field-item-row {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  flex-wrap: wrap;
+}
+
+.field-item-row .field-auto-indicator {
+  margin-left: auto;
+  margin-right: var(--space-2);
 }

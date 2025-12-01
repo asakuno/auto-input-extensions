@@ -273,6 +273,43 @@ export function filter_datasets(datasets_json, query, tags_json) {
 }
 
 /**
+ * Generate dataset fields from detected form fields
+ *
+ * # Arguments
+ * * `detected_fields_json` - JSON string of detected fields array
+ * * `locale` - Locale string ("ja" or "en")
+ *
+ * # Returns
+ * JSON string with GenerationResult containing:
+ * - fields: Array of GeneratedField objects
+ * - excluded_count: Number of excluded system/hidden fields
+ * - errors: Array of error messages
+ * @param {string} detected_fields_json
+ * @param {string} locale
+ * @returns {string}
+ */
+export function generate_dataset_fields(detected_fields_json, locale) {
+    let deferred3_0;
+    let deferred3_1;
+    try {
+        const retptr = wasm.__wbindgen_add_to_stack_pointer(-16);
+        const ptr0 = passStringToWasm0(detected_fields_json, wasm.__wbindgen_export3, wasm.__wbindgen_export4);
+        const len0 = WASM_VECTOR_LEN;
+        const ptr1 = passStringToWasm0(locale, wasm.__wbindgen_export3, wasm.__wbindgen_export4);
+        const len1 = WASM_VECTOR_LEN;
+        wasm.generate_dataset_fields(retptr, ptr0, len0, ptr1, len1);
+        var r0 = getDataViewMemory0().getInt32(retptr + 4 * 0, true);
+        var r1 = getDataViewMemory0().getInt32(retptr + 4 * 1, true);
+        deferred3_0 = r0;
+        deferred3_1 = r1;
+        return getStringFromWasm0(r0, r1);
+    } finally {
+        wasm.__wbindgen_add_to_stack_pointer(16);
+        wasm.__wbindgen_export(deferred3_0, deferred3_1, 1);
+    }
+}
+
+/**
  * Get the current locale
  *
  * # Returns
